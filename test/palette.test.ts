@@ -166,7 +166,11 @@ test("no text on the participant's screens says safe or danger", () => {
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
     for (const match of source.matchAll(/>([^<>{}]+)</g)) {
-      assert.doesNotMatch(match[1] ?? "", UNSAID, `${file}: "${(match[1] ?? "").trim()}"`);
+      // One ATTRIBUTED use is allowed (meeting of 4 Dec 2026): the hearts are
+      // "places some people find safe" — a statement about what people say,
+      // never the app calling a place safe.
+      const text = (match[1] ?? "").replace(/some people find safe/gi, "");
+      assert.doesNotMatch(text, UNSAID, `${file}: "${(match[1] ?? "").trim()}"`);
     }
   }
 });

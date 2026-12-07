@@ -189,6 +189,8 @@ export interface RouteEvidence {
 export const PLACE_RADIUS_M = 100;
 /** …and a report. */
 export const REPORT_RADIUS_M = 75;
+/** The range the reader may set it to, in metres. */
+export const REPORT_RADIUS_RANGE = [25, 250] as const;
 /**
  * …and a crowd mark (a pedestrian street, a bar). Tighter than a place: a bar
  * one street over is not a crowd on this street.
@@ -227,6 +229,13 @@ export function routeEvidence(
   spots: readonly Spot[],
   reports: readonly Report[],
   crowd: readonly Spot[] = [],
+  /**
+   * How far from the line a safety report still counts for the route. The
+   * reader can widen it (meeting of 4 Dec 2026: "a report just across the
+   * street … maybe a drag option, so a user can decide to increase slightly");
+   * the focused 75 m stays the default.
+   */
+  reportRadiusM: number = REPORT_RADIUS_M,
 ): RouteEvidence {
   const lengthM = pathLengthM(route.path) || route.metres;
   const known = reads ?? [];
@@ -268,7 +277,7 @@ export function routeEvidence(
     parks,
     underpasses,
     places: near(spots, PLACE_RADIUS_M),
-    reports: near(reports, REPORT_RADIUS_M),
+    reports: near(reports, reportRadiusM),
     busy: near(crowd.filter((spot) => spot.kind === "busy"), CROWD_RADIUS_M),
     nightlife: near(crowd.filter((spot) => spot.kind === "bar"), CROWD_RADIUS_M),
   };
@@ -324,10 +333,10 @@ export function summariseInterval(evidence: RouteEvidence, from: number, to: num
     openingHours = `${places.filter((place) => alwaysOpen(place.openingHours)).length} open 24/7`;
   } else if (places.some((place) => place.openingHours)) openingHours = "as tagged — not checked against the hour";
 
-  let reportLine = "none reported here";
+  let reportLine = "none shown here";
   if (reports.length > 0) {
     const stories = reports.filter((report) => report.note).length;
-    reportLine = `${reports.length} reported place${reports.length === 1 ? "" : "s"}${stories ? ` · ${stories} with a story` : ""}`;
+    reportLine = `${reports.length} safety report${reports.length === 1 ? "" : "s"}${stories ? ` · ${stories} with a story` : ""}`;
   }
   const busy = inside(evidence.busy ?? []).length;
   const bars = inside(evidence.nightlife ?? []).length;
@@ -378,4 +387,32 @@ export function monthKeys(from: string, to: string, cap = 36): string[] {
     if (month > 12) { month = 1; year += 1; }
   }
   return out;
+}
+
+/**
+ * The order the routes are PRESENTED in — shuffled, so "presented in random
+ * order" is true. OSRM answers fastest-first, and a list that always opens
+ * with the quickest reads as a recommendation (meeting of 4 Dec 2026: "don't
+ * say preference … say in a random order"). Deterministic per trip: the same
+ * trip always gets the same order, so every participant in a session and every
+ * reload sees Route A as the same street — and the order never changes under
+ * the reader while she is looking.
+ */
+export function presentationOrder(count: number, seed: string): number[] {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  let state = h >>> 0;
+  const next = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const order = Array.from({ length: count }, (_, i) => i);
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
 }

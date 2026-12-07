@@ -1,5 +1,16 @@
 /**
- * How SERIOUS a report reads — the shading of the dots, and nothing else.
+ * How DIRECT a report's account is — the shading of the dots, and which kinds
+ * the reader chooses to see. Nothing else.
+ *
+ * Meeting of 4 Dec 2026 (Evanthia): "more serious" implied the app knows what
+ * the reader counts as serious ("a catcall shouldn't be labelled not
+ * serious"), and the drag-to-reorder list was "complex … confusing". Now the
+ * order is FIXED (the classes below, most direct account first), the shade
+ * says only that, and every class has a show / don't show checkbox
+ * (`DEFAULT_SHOWN` is the designer's starting view). Size no longer encodes
+ * anything — every dot is the same size, the shade alone carries the class.
+ *
+ * The history below is kept for why the classes exist.
  *
  * From the supervisor meeting of 4 November 2026: "not all reports are the
  * same … I feel weird here versus I was harassed here." The map used to draw
@@ -44,24 +55,42 @@ export type ImportanceKey = "harassment-me" | "harassment-others" | "me" | "othe
 export const IMPORTANCE_ITEMS: { id: ImportanceKey; label: string; hint: string }[] = [
   {
     id: "harassment-me",
-    label: "Harassment or catcalling, happened to the respondent",
+    label: "Harassment or catcalling — happened to the person reporting",
     hint: "The story mentions harassment or catcalling (a basic keyword check, Dutch and English) and the respondent says it happened to them.",
   },
   {
     id: "harassment-others",
-    label: "Harassment or catcalling, happened to others",
+    label: "Harassment or catcalling — happened to someone else",
     hint: "The story mentions harassment or catcalling, and it happened to someone else (or the respondent does not say to whom).",
   },
-  { id: "me", label: "Other story, happened to the respondent", hint: "Something happened to the respondent here; the story does not mention harassment or catcalling." },
-  { id: "others", label: "Other story, happened to others", hint: "Something happened to someone the respondent knows of; no mention of harassment or catcalling." },
-  { id: "feeling", label: "Nothing happened — the place feels threatening, or no reason given", hint: "The surroundings feel threatening, or no reason was given. Nothing is said to have happened." },
+  { id: "me", label: "Something else happened to the person reporting", hint: "Something happened to the respondent here; the story does not mention harassment or catcalling." },
+  { id: "others", label: "Something else happened to someone else", hint: "Something happened to someone the respondent knows of; no mention of harassment or catcalling." },
+  { id: "feeling", label: "Nothing happened — the place feels threatening", hint: "The surroundings feel threatening, or no reason was given. Nothing is said to have happened." },
 ];
 
-/** The designer's default: the clearest, most direct experience first. Shown, and changeable. */
+/** The fixed order of the shades: the most direct account first. */
 export const DEFAULT_ORDER: ImportanceKey[] = IMPORTANCE_ITEMS.map((item) => item.id);
 
 /** How many shades there are — one per rank. */
 export const LEVELS = DEFAULT_ORDER.length;
+
+/**
+ * The view a reader starts with: the three darkest shades — harassment or
+ * catcalling mentioned, or something happened to the person reporting.
+ * Evanthia suggested "only the first and the second"; with Utrecht's routes
+ * that left most stretches empty, so the third (a first-hand account) is on
+ * too. "You pre-select the optimal view … then people can
+ * change what they see." Every other class is one tick away, and the counts
+ * say how many are not shown, so an unticked class never reads as "nobody
+ * reported anything".
+ */
+export const DEFAULT_SHOWN: ImportanceKey[] = ["harassment-me", "harassment-others", "me"];
+
+/** A stored set of shown classes, repaired: known keys only, in the fixed order. */
+export function normaliseShown(raw: unknown): ImportanceKey[] {
+  if (!Array.isArray(raw)) return [...DEFAULT_SHOWN];
+  return DEFAULT_ORDER.filter((key) => raw.includes(key));
+}
 
 /**
  * Words that say harassment or catcalling happened, in the languages the

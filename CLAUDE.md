@@ -76,9 +76,12 @@ short list of things that will bite you while editing.
   `ExploreBoard.tsx` (`/explore`, "Around me") — the woman's two views;
   `DashboardBoard.tsx` (`/dashboard`) — the analysts' view, behind its own
   door. `/compare` and `/area` redirect. **Read § "Two audiences" below.**
-- `src/lib/importance.ts` — how serious a report READS: the reader's order of
-  kinds + a basic harassment/catcalling keyword check → a rank → the dot's
-  shade. `ImportancePanel.tsx` is the drag-and-drop control. Never counted.
+- `src/lib/importance.ts` — how DIRECT a report's account is: five exclusive
+  classes in a FIXED order + a basic harassment/catcalling keyword check → the
+  dot's shade, and `DEFAULT_SHOWN`. `Filters.tsx` holds the show / don't show
+  checklists (report shades, the places some people find safe + the "Tell us
+  what we are missing" box → `/api/suggestions`, `src/lib/suggestions.ts`), the
+  repeated shade icons and the ⓘ data note. Never counted, never scored.
 - `src/components/charts.tsx` — every chart, one component per chart TYPE.
 - `src/components/ExploreMap.tsx`, `CompareMap.tsx`, `mapBits.tsx` — Leaflet.
 - `src/components/Timeline.tsx` — "where do differences occur", brushable.
@@ -461,8 +464,10 @@ Data dashboard `/dashboard`). The rules that will be undone by accident:
 - **Combine with a toggle rather than add a chart.** "Why it was reported" is
   ONE `StackBars` with a split (none / age group / time of day).
 - **Time is BARS** (`MonthBars`): the months are sparse and a line invents a trend.
-- **Words:** "reported place", never "marked place" — the participants did not
-  understand "marked". Not "incident" either: a Pointer row is not an incident.
+- **Words:** "safety report" (since 4 Dec 2026; it was "reported place"), never
+  "marked place" — the participants did not understand "marked". Not
+  "incident" either: a Pointer row is not an incident, and most say nothing
+  happened. The ⓘ data note says what a row is, in Pointer's own words.
 
 - **No overall score, no verdict, no "Preferred" badge on any board.**
   `score.ts`, `segments.ts`, `compare.ts`, `verdict.ts` and `/api/assess` still
@@ -587,21 +592,36 @@ invents a distinction the map cannot support.
 **`docs/Maddie-Evidence-Dashboard.md` § 2 is the table** and
 `test/palette.test.ts` holds it:
 
-- **A report is a DARK GREY dot, shaded by how serious it reads** — five
-  ranks of a ColorBrewer Greys ramp tinted slightly violet (never the
-  basemap's neutral road grey), with OPACITY and SIZE falling with the rank;
-  the lightest is little more than an outline. The rank comes from
-  `importance.ts`: the reader's drag-and-drop order (default: story mentions
-  harassment, happened to me, to others, feels threatening, other), and a
-  record with several reasons takes its MOST serious. Purple was retired for
+- **A report is a DARK GREY dot, shaded by how DIRECT the account is** — five
+  classes of a ColorBrewer Greys ramp tinted slightly violet (never the
+  basemap's neutral road grey), OPACITY falling with the class; the lightest is
+  little more than an outline. **Every dot is the same size** — size + shade
+  was a double encoding (4 Dec 2026). Never "more serious": the app does not
+  judge which experience is worse. The order is FIXED; each class has a show /
+  don't show checkbox (`DEFAULT_SHOWN` = the three darkest), and the counts
+  beside them say what an unticked box hides. The drag-to-reorder control is
+  GONE ("complex … confusing") — do not bring it back. Purple was retired for
   reports: "the purples are so positive", and they hid everything else.
-- **Lighting is drawn in a pane UNDER everything** (`PANES` in `mapBits.tsx`).
-- **Parks are GREEN.** Crowd: busy streets `+` teal, bars a small brown square
-  — "not every crowd is a good crowd", so the two are never merged.
+- **Map layers, bottom to top** (`PANES` in `mapBits.tsx`): busy-area shading,
+  lighting, routes, hearts, safety reports ON TOP (tapping one for its story is
+  the main interaction).
+- **Parks are GREEN.** Crowd (ColorBrewer BrBG ends): busy streets are a faint
+  teal AREA (`BUSY_AREA_M`) — "an area should be a heat map", never an icon;
+  bars a small brown CROSS — "not every crowd is a good crowd", so the two are
+  never merged.
+- **The Plan-a-route map is PASSIVE.** Taps on the map or a route do nothing
+  ("it can be very accidental"); the TABLE selects (click again = all three
+  back), and "Set start/destination on map" arms exactly one tap. Selected =
+  thick black outline on its row AND its timeline block; the others fade.
+- **"Presented in random order" is true**: `presentationOrder` shuffles per
+  trip (stable), because OSRM answers fastest-first.
+- **Plan a route fits ONE laptop screen** (1366×768 and up, no vertical
+  scroll): side panel (data, key = checklists) | trip ; map | numbers ;
+  timeline | what people said. Check both sizes after any layout change.
 - **No alarm red.** **Start and Destination carry no hue** (and are never
   called A and B on screen — that collided with Route A/B). **Routes differ by
   colour ONLY** — solid, same width, none blue, similar lightness; the selected
-  one by opacity (100% vs 80%), never by a new colour. `docs/…Dashboard.md` § 8.
+  one by opacity (the others at `ROUTE_UNSELECTED_OPACITY` while one is chosen in the table, all full when none is), never by a new colour. `docs/…Dashboard.md` § 8–9.
   **Blue is selection and nothing else** — area, brushed interval.
 - **"Route A" is one chip, `RouteChip.tsx`, everywhere** — map, bars, timeline,
   side panel, legend. Do not draw a route name any other way.
@@ -613,7 +633,9 @@ invents a distinction the map cannot support.
 - **Reports switched off is "hidden", never 0.** Every view that counts them
   says so with strikethrough.
 - **The words.** No *safe*, *unsafe*, *safest* or *danger(ous)* in anything a
-  participant reads; the test greps every component's JSX text.
+  participant reads; the test greps every component's JSX text. The ONE
+  exception is attributed: the hearts are "places some people find safe"
+  (Evanthia, 4 Dec 2026) — the test strips exactly that phrase.
 - **CSS tokens = palette values**; the test parses `globals.css`.
 
 ### Factors switch terms off; they never re-weight

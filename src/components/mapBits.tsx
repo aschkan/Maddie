@@ -105,12 +105,13 @@ export function textIcon(html: string, className: string): L.DivIcon {
   return icon;
 }
 
-/* ── report dots, shaded by how serious they read ──────────────────────── */
+/* ── report dots, shaded by how direct the account is ──────────────────── */
 
 /**
  * Leaflet path options for one report at a rank (`importance.ts`): the most
- * serious is dark, opaque and a little larger; the lightest is an outline
- * that is "visible but does not dominate my view".
+ * direct account is dark and opaque; the lightest is an outline that is
+ * "visible but does not dominate my view". Every rank is the SAME size
+ * (4 Dec 2026: size + shade was a double encoding).
  */
 export function reportStyle(rank: number, tone: Tone, opts: { open?: boolean; dim?: boolean; selectionInk?: string } = {}) {
   const last = REPORT_RAMP.length - 1;
@@ -130,21 +131,32 @@ export function reportStyle(rank: number, tone: Tone, opts: { open?: boolean; di
   };
 }
 
-/** Panes, bottom to top. Lighting sits UNDER everything — "the light is on top of things, it hides stuff". */
-export const PANES = { under: 330, lighting: 340 } as const;
+/**
+ * Panes, bottom to top (meeting of 4 Dec 2026): busy-area shading at the very
+ * bottom ("must not cover the main information"), then lighting, then the
+ * routes (Leaflet's overlay pane, 400) and the hearts and labels (markers,
+ * 600), and the safety reports ON TOP — tapping one to read its story is the
+ * main interaction, so nothing may sit over a dot.
+ */
+export const PANES = { busy: 320, under: 330, lighting: 340, reports: 640 } as const;
+
+/** How far a busy street's shading reaches, in metres — an AREA, not a spot. */
+export const BUSY_AREA_M = 70;
 
 const crowdIcons = new Map<string, L.DivIcon>();
 
-/** A busy street (tick) or a bar (square) — small, so a city centre does not turn solid. */
-export function crowdIcon(kind: "busy" | "bar", colour: string): L.DivIcon {
-  const key = `${kind}|${colour}`;
-  let icon = crowdIcons.get(key);
+/**
+ * A bar, pub or café — a small brown CROSS (4 Dec 2026: "the cross is easier
+ * to distinguish … and covers less space" than the old square). Busy streets
+ * are no longer an icon at all: a crowd is an AREA, drawn as faint shading in
+ * the bottom pane (`BUSY_AREA_M`).
+ */
+export function barIcon(colour: string): L.DivIcon {
+  let icon = crowdIcons.get(colour);
   if (!icon) {
-    const html = kind === "bar"
-      ? `<svg width="8" height="8"><rect x="1" y="1" width="6" height="6" fill="${colour}" fill-opacity=".8"/></svg>`
-      : `<svg width="10" height="10"><path d="M5 1v8M1 5h8" stroke="${colour}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
-    icon = L.divIcon({ className: "crowd-icon", html, iconSize: kind === "bar" ? [8, 8] : [10, 10], iconAnchor: kind === "bar" ? [4, 4] : [5, 5] });
-    crowdIcons.set(key, icon);
+    const html = `<svg width="10" height="10"><path d="M5 1v8M1 5h8" stroke="${colour}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+    icon = L.divIcon({ className: "crowd-icon", html, iconSize: [10, 10], iconAnchor: [5, 5] });
+    crowdIcons.set(colour, icon);
   }
   return icon;
 }

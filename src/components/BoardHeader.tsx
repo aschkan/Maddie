@@ -67,25 +67,37 @@ export default function BoardHeader({ title, note }: { title: string; note: Reac
 }
 
 /** The credit line every board ends with. */
-export function Sources() {
+export function Sources({ compact = false }: { compact?: boolean }) {
   const { datasets, backend, reportError, reports, reportsLoading, city } = useEvidence();
   const pointer = datasets.find((set) => set.id === "pointer");
+  const count = reportsLoading ? "loading…" : `${reports.length.toLocaleString("en-GB")} within 9 km of ${city.name}`;
+  if (compact) {
+    // The side panel's version: the credit Pointer requires, in one short block.
+    return (
+      <footer className="sources compact">
+        <p><b>Safety reports:</b> {count}{reportError && <span className="warn"> — {reportError}</span>}</p>
+        <p>
+          <b>Source:</b> {POINTER_CREDIT}
+          {pointer?.exportedAt && <> (export of {DATE.format(new Date(pointer.exportedAt))})</>}. Not for commercial use.
+        </p>
+        <p><b>Streets, lighting and places:</b> © OpenStreetMap contributors.</p>
+      </footer>
+    );
+  }
   return (
     <footer className="sources">
       <p>
-        <b>Reported places:</b>{" "}
-        {reportsLoading
-          ? "loading…"
-          : `${reports.length.toLocaleString("en-GB")} within 9 km of ${city.name}`}
+        <b>Safety reports:</b>{" "}
+        {count}
         {backend === "browser" && " — no database on this server, so only this browser's own reports"}
         {reportError && <span className="warn"> — {reportError}</span>}
       </p>
       <p>
         <b>Source:</b> {POINTER_CREDIT}
-        {pointer?.exportedAt && <> (export of {DATE.format(new Date(pointer.exportedAt))})</>}. A reported place is
-        a spot a respondent pointed out in Pointer&apos;s national survey &ldquo;Onveilige plekken&rdquo; (places where people feel
-        uneasy), with the reason they gave — something happened to them, to someone they know, or the place feels
-        threatening. Not police records, and not a measure of risk. Not for commercial use.
+        {pointer?.exportedAt && <> (export of {DATE.format(new Date(pointer.exportedAt))})</>}. A safety report is
+        a place a respondent pinned on Pointer&apos;s national map &ldquo;Onveilige plekken&rdquo;, with the reason they
+        gave — something happened to them, to someone they know, or the place feels threatening. Not police records,
+        and not a measure of risk. Not for commercial use.
       </p>
       <p><b>Streets, lighting and places:</b> © OpenStreetMap contributors.</p>
     </footer>

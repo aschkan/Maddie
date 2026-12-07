@@ -207,3 +207,52 @@ Tap a point on a route on the map → that route is selected, a ring marks the p
 
 - Talk to the university's data-management contact about publishing the Pointer data before submission.
 - The model gateway (Liara) answered "Workspace is not ACTIVE" on 25 Nov 2026; until it is reactivated, translation runs on the Google fallback (aschkan only) and `/api/assess` has no sentence.
+
+## 9. Version 5 — after the supervisor meeting of 4 December 2026
+
+The biggest change is the layout: **Plan a route fits one laptop screen** (checked at 1440×900 and 1366×768, no vertical scroll), so it can be screenshotted for the thesis and shown to a participant on a laptop. Everything else follows Evanthia's list, item by item.
+
+### 9.1 Layout — one screen, explanations to the side
+
+- A **side panel** on the left holds what is read once or twice: what the data is, the key, and the checklists. The legend IS the filter — every mark has its show / don't-show box beside its swatch. It scrolls on its own.
+- The **thinking area**: trip bar; the map beside *The routes in numbers*; *Compare the routes along the way* directly under them (moved up, as asked), with *What people said* beside it.
+- The numbers table's first column is as narrow as its chip; headers wrap at words; a little horizontal scrolling inside the table is accepted in exchange for no vertical scrolling.
+- The timeline's tracks are shorter (15 px) and the explanatory sentences were cut.
+
+### 9.2 Data and words
+
+- **"Reported places" → "Safety reports"** everywhere a participant or analyst reads it (Evanthia: "if you say safety reports it doesn't sound always negative"). Not "incident": most rows say nothing happened.
+- A **data description** at the top of the side panel, in Pointer's own words (*"Onveilige plekken"* — "on this map thousands of women reveal places"), with an **ⓘ** that opens the provenance: credit line, link to Pointer, what a row is and is not. The other sources (OpenStreetMap) are still named.
+- The **five shade icons** are repeated, without text, beside the words "Safety reports" (side panel and Around me), so the two read as one thing.
+
+### 9.3 Safety reports — shade, checkboxes, size
+
+- **"More serious" is gone.** The shade says how *direct the account* is (it happened, and to whom) — "not a judgement of how serious it was" is printed beside it.
+- **The drag-to-reorder list is gone.** The order of the shades is fixed; each class has a **show / don't show** checkbox. The designer's starting view (`DEFAULT_SHOWN`) is the three darkest; the count beside each box says how many it hides, so an unticked class never reads as "nobody reported anything".
+- **One size for every dot** — the shade alone encodes the class (size + shade was a double encoding).
+- On Around me the boxes thin the **map** only; the charts keep counting every report the other filters let through.
+
+### 9.4 Places some people find safe
+
+- The hearts' section is **"Places some people find safe"**, framed: "Here are some places some people find safe … Change them if you disagree." (The words test allows exactly this attributed phrase.)
+- **"Change them if you disagree"** opens a checklist of the place kinds (police, station, supermarket, …) and a **"Tell us what we are missing"** box. Suggestions go to `/api/suggestions` (MongoDB `suggestions`, with the ticked and unticked kinds and the city); nothing reads them back into the map — "it's more about a suggestion box". GET is team-only.
+
+### 9.5 Map
+
+- **Hearts and report dots are faded** a step (less saturated pink; lower report opacity).
+- **Layer order, bottom to top:** busy-area shading → lighting → routes → hearts → **safety reports on top** (tapping one for its story is the main interaction).
+- **Crowd:** busy streets and squares are a faint teal **area** (70 m), not a `+`; bars, pubs and cafés are a small brown **cross**. Both colours are the two ends of ColorBrewer BrBG, so they cannot be confused. Each has its own checkbox (busy on, bars off by default).
+- **Lighting legend:** "The options below do not appear on the map — only in the comparison" above *unlit* and *unknown*.
+- **Report margin slider:** "Count reports within 25–250 m" (default 75 m) — the focused default stays; the reader can widen it.
+- **The map is passive.** A tap on the map or a route does nothing ("it can be very accidental"). Setting an end needs "Set start/destination on map" first, and arms exactly one tap.
+
+### 9.6 Routes — the table is the control
+
+- "In order of preference" → **"presented in random order. All are options; none is labelled better or worse."** And it is true: `presentationOrder` shuffles per trip (stable across reloads and participants), because OSRM answers fastest-first.
+- **Click a route's row**: the map flies to it, the other two fade to 28%, its row and its timeline block get a **thick black outline**, and *What people said* lists every story along it (or along the dragged stretch). **Click again**: back to all three — comparing is never lost. Legend: "Black outline = the route you selected."
+- The timeline shows the **count of safety reports in brackets** beside each route's track ("Safety reports (77)").
+
+### 9.7 Still open from this meeting
+
+- Show Evanthia the changes, then send the demo to Angelos and ask him to say what he thinks each element means.
+- Suggestions are stored per deployment database; a reseed drops them with the rest (export first if any have come in).

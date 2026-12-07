@@ -65,32 +65,44 @@ export const REPORT_RAMP: Swatch[] = [
   { day: "#9a96a8", night: "#827d90" },
   { day: "#c9c7d2", night: "#5e596b" },
 ];
-/** Fill opacity per rank — the serious ones stand out, the light ones recede. */
-export const REPORT_OPACITY = [0.95, 0.82, 0.62, 0.42, 0.18];
+/**
+ * Fill opacity per rank — the direct accounts stand out, the light ones recede.
+ * A little lower than before (4 Dec 2026: the bubbles were "too saturated").
+ */
+export const REPORT_OPACITY = [0.8, 0.68, 0.52, 0.38, 0.2];
 /**
  * The same at night. Light-grey dots at a fifth of their opacity on a dark grey
  * map came out as smudges the colour of the roads ("very ugly"); at night every
  * dot keeps enough body to read as a dot, and the darkest rank is a ring.
  */
-export const REPORT_OPACITY_NIGHT = [1, 0.9, 0.78, 0.6, 0.35];
-/** Dot radius per rank, in pixels. */
-export const REPORT_RADIUS = [6.2, 5.4, 4.7, 4.1, 3.8];
+export const REPORT_OPACITY_NIGHT = [0.9, 0.8, 0.68, 0.52, 0.35];
+/**
+ * Dot radius per rank, in pixels — the SAME for every rank since 4 Dec 2026.
+ * Size and shade both encoded the class, a double encoding; the shade alone
+ * carries it now, and a crowded map is thinned with the checkboxes instead.
+ */
+export const REPORT_RADIUS = [5, 5, 5, 5, 5];
 
 /** People about: pedestrianised streets and squares — OSM's stand-in for footfall. */
-export const CROWD: Swatch = { day: "#11898a", night: "#2cc8c8" };
+export const CROWD: Swatch = { day: "#35978f", night: "#80cdc1" };
+// ColorBrewer BrBG, the two ends (4 Dec 2026: "check ColorBrewer … those two
+// colours must be distinguishable"). Busy AREAS are this teal as a faint
+// shading under everything; bars are the brown end, as a small cross.
 
 /**
  * Bars, pubs, cafés and restaurants. A crowd, but not every crowd is
  * reassuring — participants named late-night drinking crowds as the kind that
  * is not. Shown as its OWN mark so the reader can tell the two apart.
  */
-export const NIGHTLIFE: Swatch = { day: "#7f4a12", night: "#a0601c" };
+export const NIGHTLIFE: Swatch = { day: "#8c510a", night: "#bf812d" };
 // Kept DARK on purpose (25 Nov 2026): Route B is orange, and a brown of the
 // same lightness read as "a bit of Route B". The squares differ from the line
 // by shape AND by being much darker; `test/palette.test.ts` checks the gap.
 
 /** A nearby place — a pink HEART. Somewhere with a door and usually a person. */
-export const PLACE: Swatch = { day: "#ec4899", night: "#f472b6" };
+export const PLACE: Swatch = { day: "#e879a9", night: "#f19ac2" };
+// Faded a step (4 Dec 2026: the hearts were "too saturated" next to the
+// routes). Same pink hue, less saturation.
 
 /** Mapped lit — `lit=yes` in OpenStreetMap. Yellow, only ever light. */
 export const LIGHT: Swatch = { day: "#f5c400", night: "#fbbf24" };
@@ -142,8 +154,12 @@ export const ROUTE_INK: Swatch[] = [
   { day: "#ae017e", night: "#dd3497" },
 ];
 
-/** A route that is not the selected one: same colour, a little fainter. */
-export const ROUTE_UNSELECTED_OPACITY = 0.8;
+/**
+ * A route that is not the selected one, WHILE one is selected in the table.
+ * With nothing selected every route is drawn at full strength — the reader
+ * must always be able to get back to comparing all three (4 Dec 2026).
+ */
+export const ROUTE_UNSELECTED_OPACITY = 0.28;
 
 /**
  * The old verdict scale (Favourable / Mixed / Look closer / Not enough data).

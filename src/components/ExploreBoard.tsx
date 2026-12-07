@@ -25,16 +25,16 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { CalendarDays, ChevronDown, Info, Plus, SlidersHorizontal, X } from "lucide-react";
+import { CalendarDays, Info, Plus, SlidersHorizontal, X } from "lucide-react";
 
 import BoardHeader, { Sources } from "@/components/BoardHeader";
 import { Key, MonthBars, pct, ShareBars, StackBars, Swatch } from "@/components/charts";
 import { useEvidence } from "@/components/EvidenceProvider";
-import ImportancePanel, { RankDot } from "@/components/ImportancePanel";
+import { DataNote, PlaceChecklist, RankDot, ReportIcons, ReportKinds } from "@/components/Filters";
 import { cityBox, PLACE_KINDS, useLiveLayers, usePoliceFigures, useRecording } from "@/components/useMapData";
 import type { City } from "@/lib/cities";
 import { CROWD_KINDS, districtOf, monthKeys, REPORT_TYPES, reportType, WHEN_BINS, whenOf, type ReportType, type WhenBin } from "@/lib/evidence";
-import { IMPORTANCE_ITEMS } from "@/lib/importance";
+import { classOf } from "@/lib/importance";
 import { EMPTY_LAYERS, type LayerData } from "@/lib/layers";
 import type { LatLng } from "@/lib/osrm";
 import { ADJUSTMENTS, AGE_BANDS } from "@/lib/pointer";
@@ -87,7 +87,6 @@ function ExploreFor({ city }: { city: City }) {
   const [infoOpen, setInfoOpen] = useState(false);
   const [datesOpen, setDatesOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [shadeOpen, setShadeOpen] = useState(false);
 
   /* ── the data ───────────────────────────────────────────────────────── */
   const box = useMemo(() => cityBox(city), [city]);
@@ -101,8 +100,8 @@ function ExploreFor({ city }: { city: City }) {
   const source: LayerData = city.scenario ? recording?.layers ?? EMPTY_LAYERS : live.layers;
   const layers: LayerData = useMemo(() => ({
     ...source,
-    spots: source.spots.filter((spot) => PLACE_KINDS.includes(spot.kind)),
-  }), [source]);
+    spots: source.spots.filter((spot) => PLACE_KINDS.includes(spot.kind) && ev.placeKinds.includes(spot.kind)),
+  }), [source, ev.placeKinds]);
   const crowd = useMemo(
     () => source.spots.filter((spot) => CROWD_KINDS.includes(spot.kind) && ((spot.kind === "busy" && showCrowd) || (spot.kind === "bar" && showBars))),
     [source, showCrowd, showBars],
@@ -128,6 +127,23 @@ function ExploreFor({ city }: { city: City }) {
     return ev.reports.filter((report) => (
       types.includes(reportType(report.category)) && whens.includes(whenOf(report)) && inDates(report, dates.from, dates.to)
     ));
+  }, [ev.reports, community, types, whens, dates]);
+  /**
+   * The shade checkboxes thin the MAP only. The charts keep counting every
+   * report the filters above let through — a box ticked off to unclutter the
+   * map must not turn "Why it was reported" into 99% of one reason.
+   */
+  const onMap = useMemo(() => shown.filter((report) => ev.shown.includes(classOf(report))), [shown, ev.shown]);
+  /** How many of each shade the other filters let through — beside each checkbox. */
+  const kindCounts = useMemo(() => {
+    const counts: Partial<Record<ReturnType<typeof classOf>, number>> = {};
+    if (!community) return counts;
+    for (const report of ev.reports) {
+      if (!types.includes(reportType(report.category)) || !whens.includes(whenOf(report)) || !inDates(report, dates.from, dates.to)) continue;
+      const key = classOf(report);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
   }, [ev.reports, community, types, whens, dates]);
 
   const inSelection = (report: Report) => districts.length === 0 || districts.includes(where.get(report.id) ?? "");
@@ -244,8 +260,6 @@ function ExploreFor({ city }: { city: City }) {
     setAdding(false);
   }
 
-  const topKey = IMPORTANCE_ITEMS.find((item) => item.id === ev.order[0])?.label ?? "";
-
   return (
     <main className="board explore">
       <BoardHeader
@@ -278,8 +292,9 @@ function ExploreFor({ city }: { city: City }) {
             <h2>What to show</h2>
             <label className="check">
               <input type="checkbox" checked={community} onChange={() => setCommunity(!community)} />
-              <span>Reported places<small>Pointer survey + community reports</small></span>
+              <span>Safety reports <ReportIcons /><small>Pointer survey + community reports</small></span>
             </label>
+            <DataNote />
             <label className="check">
               <input type="checkbox" checked={official} onChange={() => setOfficial(!official)} />
               <span>Official crime <em>(optional)</em><small>Police figures per neighbourhood</small></span>
@@ -296,6 +311,12 @@ function ExploreFor({ city }: { city: City }) {
             )}
             {official && police.busy && <p className="note">Reading the CBS figures…</p>}
             {official && police.error && <p className="note warn">{police.error}</p>}
+          </section>
+
+          <section>
+            <h2>Which safety reports the map shows</h2>
+            <p className="note">Darker shade = a more direct account (it happened, and to whom) — not a judgement of how serious it was.</p>
+            <ReportKinds counts={kindCounts} disabled={!community} />
           </section>
 
           <section>
@@ -343,40 +364,33 @@ function ExploreFor({ city }: { city: City }) {
             </label>
             <label className="check">
               <input type="checkbox" checked={showPlaces} onChange={() => setShowPlaces(!showPlaces)} />
-              <span>Places to go in<small>Station, supermarket, pharmacy, police…</small></span>
+              <span>Places some people find safe<small>Station, supermarket, pharmacy… — change them if you disagree</small></span>
               <span className="heart" aria-hidden>♥</span>
             </label>
+            {showPlaces && <PlaceChecklist />}
             <h3>Crowd</h3>
             <label className="check">
               <input type="checkbox" checked={showCrowd} onChange={() => setShowCrowd(!showCrowd)} />
-              <span>Busy streets &amp; squares<small>Pedestrian streets — people likely about</small></span>
-              <span className="crowd-mark" aria-hidden>+</span>
+              <span>Busy streets &amp; squares<small>Shaded area — pedestrian streets, people likely about</small></span>
+              <span className="busy-swatch" aria-hidden />
             </label>
             <label className="check">
               <input type="checkbox" checked={showBars} onChange={() => setShowBars(!showBars)} />
               <span>Bars, pubs &amp; cafés<small>A crowd too — but not every crowd feels the same</small></span>
-              <span className="bar-mark" aria-hidden />
+              <span className="bar-mark" aria-hidden>+</span>
             </label>
             {!city.scenario && (showPlaces || showLighting || showCrowd || showBars) && live.error && <p className="note warn">{live.error}</p>}
           </section>
 
-          <section>
-            <button type="button" className="section-toggle" onClick={() => setShadeOpen(!shadeOpen)} aria-expanded={shadeOpen}>
-              <h2>How the dots are shaded</h2>
-              <ChevronDown size={16} aria-hidden className={shadeOpen ? "flip" : undefined} />
-            </button>
-            {!shadeOpen && <p className="note"><RankDot rank={0} /> Darkest: {topKey.toLowerCase()}. Tap to change.</p>}
-            {shadeOpen && <ImportancePanel />}
-          </section>
         </aside>
 
         {/* ── the map ─────────────────────────────────────────────────── */}
         <section className="card map-card">
           <div className="card-head">
-            <h2>{city.name} — reported places</h2>
+            <h2>{city.name} — safety reports</h2>
             <Key items={[
-              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Reported place (darker = more serious)" },
-              { swatch: <span className="heart" aria-hidden>♥</span>, label: "Place to go in" },
+              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Safety report (darker = more direct account)" },
+              { swatch: <span className="heart" aria-hidden>♥</span>, label: "A place some people find safe" },
               { swatch: <i className="sw sw-area" aria-hidden />, label: districts.length ? selectionLabel : "Tap a neighbourhood" },
             ]} />
             <button type="button" className={`btn-small${adding ? " on" : ""}`} onClick={() => { setAdding(!adding); setDraft(null); }}>
@@ -387,7 +401,7 @@ function ExploreFor({ city }: { city: City }) {
             <ExploreMap
               city={city}
               tone={ev.tone}
-              reports={shown}
+              reports={onMap}
               faded={faded}
               selectedDistricts={districts}
               onDistrict={pickDistrict}
@@ -404,7 +418,7 @@ function ExploreFor({ city }: { city: City }) {
               onTiles={setTilesOk}
             />
             {!tilesOk && <p className="map-banner">The basemap did not load — the records are still drawn where they are.</p>}
-            {ev.reportsLoading && <p className="map-banner">Loading the reported places…</p>}
+            {ev.reportsLoading && <p className="map-banner">Loading the safety reports…</p>}
             {adding && !draft && <p className="map-banner">Tap the place on the map.</p>}
             {draft && (
               <form className="draft" onSubmit={(event) => { event.preventDefault(); saveDraft(); }}>
@@ -454,7 +468,7 @@ function ExploreFor({ city }: { city: City }) {
             series={series}
             focus={focus}
             onPick={pickType}
-            axisLabel="Reported places"
+            axisLabel="Safety reports"
             total={reasonTotal}
             selectionLabel={selectionLabel}
           />
@@ -472,7 +486,7 @@ function ExploreFor({ city }: { city: City }) {
                 <button type="button" className="link" onClick={() => setDistricts([])}>Clear</button>
               </div>
               <dl className="facts">
-                <dt>Reported places</dt>
+                <dt>Safety reports</dt>
                 <dd><b>{areaFacts.count.toLocaleString("en-GB")}</b> ({pct(areaFacts.count, areaFacts.cityCount)} of {city.name})</dd>
                 <dt>Mostly after dark</dt>
                 <dd>{areaFacts.afterDark} ({pct(areaFacts.afterDark, areaFacts.count)})</dd>
@@ -494,7 +508,7 @@ function ExploreFor({ city }: { city: City }) {
                 <i style={{ width: `${areaFacts.unlit}%`, background: "var(--unlit)" }} />
                 <i className="sw-hatch" style={{ width: `${areaFacts.unknown}%` }} />
               </div>
-              <p className="note">Counts, not a rating: more reported places can mean more people answered the survey here.{city.figures === "osm" ? "" : " Lighting and place figures are not measured yet."}</p>
+              <p className="note">Counts, not a rating: more safety reports can mean more people answered the survey here.{city.figures === "osm" ? "" : " Lighting and place figures are not measured yet."}</p>
             </section>
           )}
 
@@ -508,7 +522,7 @@ function ExploreFor({ city }: { city: City }) {
               Reports per month — when the survey was filled in, not when anything happened. Tap a month to filter.
               {undated > 0 && <> {undated.toLocaleString("en-GB")} reported during a window with no day are not drawn.</>}
             </p>
-            <MonthBars bins={monthBins} focus={month} onPick={(id) => setMonth((current) => (current === id ? null : id))} yLabel="Reported places" />
+            <MonthBars bins={monthBins} focus={month} onPick={(id) => setMonth((current) => (current === id ? null : id))} yLabel="Safety reports" />
           </section>
 
           {/* ── how people adapt ─────────────────────────────────────────── */}
@@ -527,7 +541,7 @@ function ExploreFor({ city }: { city: City }) {
         </div>
       </div>
 
-      <p className="caveat">Reported places are what respondents told a survey, not incident risk. Missing lighting stays unknown.</p>
+      <p className="caveat">Safety reports are what respondents told a survey, not incident risk. Missing lighting stays unknown.</p>
       <Sources />
     </main>
   );

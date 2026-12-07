@@ -12,12 +12,12 @@
  */
 
 import {
-  CircleMarker, MapContainer, Marker, Pane, Polygon, Polyline, Popup, Tooltip, useMapEvents,
+  Circle, CircleMarker, MapContainer, Marker, Pane, Polygon, Polyline, Popup, Tooltip, useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useMemo } from "react";
 
-import { Basemap, crowdIcon, heartIcon, PANES, reportStyle, Resizer, ScaleBar, textIcon } from "@/components/mapBits";
+import { Basemap, barIcon, BUSY_AREA_M, heartIcon, PANES, reportStyle, Resizer, ScaleBar, textIcon } from "@/components/mapBits";
 import type { City } from "@/lib/cities";
 import { rankOf, type ImportanceKey } from "@/lib/importance";
 import type { LayerData, Spot } from "@/lib/layers";
@@ -40,8 +40,8 @@ interface Props {
   showPlaces: boolean;
   /** Busy streets and bars, when the crowd layers are on. */
   crowd: Spot[];
-  /** The reader's order of what is most serious — the dots' shading. */
-  order: ImportanceKey[];
+  /** The fixed order of the shades (most direct account first). */
+  order: readonly ImportanceKey[];
   police: PlacedCrimeSummary[];
   openReport: string | null;
   onOpenReport: (id: string | null) => void;
@@ -136,8 +136,20 @@ export default function ExploreMap(props: Props) {
         />
       ))}
 
-      {props.crowd.map((spot) => (
-        <Marker key={spot.id} position={[spot.point.lat, spot.point.lng]} icon={crowdIcon(spot.kind === "bar" ? "bar" : "busy", pick(spot.kind === "bar" ? NIGHTLIFE : CROWD, tone))}>
+      {/* Busy streets: an AREA, faint, under everything (4 Dec 2026). Bars: small brown crosses. */}
+      <Pane name="busy" style={{ zIndex: PANES.busy }}>
+        {props.crowd.filter((spot) => spot.kind !== "bar").map((spot) => (
+          <Circle
+            key={spot.id}
+            center={[spot.point.lat, spot.point.lng]}
+            radius={BUSY_AREA_M}
+            pathOptions={{ stroke: false, fillColor: pick(CROWD, tone), fillOpacity: tone === "night" ? 0.22 : 0.2 }}
+            interactive={false}
+          />
+        ))}
+      </Pane>
+      {props.crowd.filter((spot) => spot.kind === "bar").map((spot) => (
+        <Marker key={spot.id} position={[spot.point.lat, spot.point.lng]} icon={barIcon(pick(NIGHTLIFE, tone))}>
           <Tooltip direction="top" offset={[0, -4]}>{spot.name ? `${spot.name} · ${spot.label}` : spot.label}</Tooltip>
         </Marker>
       ))}
@@ -148,7 +160,8 @@ export default function ExploreMap(props: Props) {
         </Marker>
       ))}
 
-      {/* Least serious first, so the serious ones are drawn on top. */}
+      {/* Safety reports ON TOP, lightest first so the darker sit over them. */}
+      <Pane name="reports" style={{ zIndex: PANES.reports }}>
       {ranked.map(({ report, rank }) => {
         const open = props.openReport === report.id;
         const style = reportStyle(rank, tone, { open, dim: faded.has(report.id), selectionInk });
@@ -168,6 +181,7 @@ export default function ExploreMap(props: Props) {
           </CircleMarker>
         );
       })}
+      </Pane>
 
       <ScaleBar />
     </MapContainer>

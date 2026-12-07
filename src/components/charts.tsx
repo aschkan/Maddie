@@ -977,7 +977,9 @@ export function FactorBars({
   routes: number;
   inks: string[];
   muted: boolean[];
-  selected: number;
+  /** The route chosen here, or null — then every row is at full strength. */
+  selected: number | null;
+  /** A click on a row: the board toggles (a second click lets go). */
   onPick: (index: number) => void;
   /** The "Route A" chip, drawn by the board so it is the same component everywhere. */
   chip: (index: number) => ReactNode;
@@ -992,7 +994,7 @@ export function FactorBars({
   return (
     <div
       className="fbars"
-      style={{ gridTemplateColumns: `70px ${columns.map((c) => (c.kind === "lighting" ? "minmax(150px, 1.7fr)" : "minmax(84px, 1fr)")).join(" ")}` }}
+      style={{ gridTemplateColumns: `max-content ${columns.map((c) => (c.kind === "lighting" ? "minmax(132px, 1.6fr)" : "minmax(70px, 1fr)")).join(" ")}` }}
     >
       <div className="fb-corner" style={{ gridRow: "1 / span 2" }} />
       {groups.map((group, g) => (
@@ -1002,7 +1004,16 @@ export function FactorBars({
         <div key={column.title} className={`fb-title${column.hiddenNote ? " struck" : ""}`}>{column.title}</div>
       ))}
       {Array.from({ length: routes }, (_, i) => (
-        <div key={i} className="fb-row" style={{ opacity: muted[i] ? 0.35 : i === selected ? 1 : 0.8 }} onClick={() => onPick(i)}>
+        <div
+          key={i}
+          className={`fb-row${i === selected ? " sel" : ""}`}
+          style={{ opacity: muted[i] ? 0.35 : selected === null || i === selected ? 1 : 0.5 }}
+          onClick={() => onPick(i)}
+          role="button"
+          tabIndex={0}
+          aria-pressed={i === selected}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(i); } }}
+        >
           <div className="fb-name">{chip(i)}</div>
           {columns.map((column) => (
             <div key={column.title} className="fb-cell">

@@ -95,7 +95,7 @@ test("reports near a route are placed along it; far ones are not counted", () =>
   const summary = summariseInterval(evidence, 0.6, 0.9);
   assert.equal(summary.reportCount, 1);
   assert.equal(summary.narrative?.id, "a");
-  assert.match(summary.reports, /1 reported place · 1 with a story/);
+  assert.match(summary.reports, /1 safety report · 1 with a story/);
 });
 
 test("the trade-off slider filters routes and never ranks them", () => {
@@ -124,4 +124,16 @@ test("nothing that computes a verdict imports the dashboard's report counting", 
     else assert.doesNotMatch(source, /from "\.\/score\.ts"/, "the evidence boards must not reach for the score");
   }
   assert.ok(readdirSync(new URL("../src/lib/", import.meta.url)).includes("evidence.ts"));
+});
+
+test("routes are presented in a shuffled order that is stable per trip", async () => {
+  const { presentationOrder } = await import("../src/lib/evidence.ts");
+  const a = presentationOrder(3, "utrecht-cs|science-park|walking");
+  assert.deepEqual([...a].sort(), [0, 1, 2]);
+  assert.deepEqual(presentationOrder(3, "utrecht-cs|science-park|walking"), a);
+  // Across many trips the fastest (index 0) is not always first.
+  const firsts = new Set(Array.from({ length: 40 }, (_, k) => presentationOrder(3, `trip-${k}`)[0]));
+  assert.equal(firsts.size, 3);
+  assert.deepEqual(presentationOrder(1, "x"), [0]);
+  assert.deepEqual(presentationOrder(0, "x"), []);
 });

@@ -12,20 +12,28 @@
  * survey, the study team's additions and community reports, asked of the
  * database by a circle round the city centre. There is no example data —
  * the generator that used to fill the boards in the browser is gone.
+ *
+ * Two reader choices are shared too, and remembered in this browser (meeting
+ * of 4 Dec 2026): which kinds of safety report to SHOW (a checkbox per shade —
+ * the drag-to-reorder list is gone, the order of the shades is fixed), and
+ * which kinds of place the reader counts among "places some people find
+ * safe" (the hearts).
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useReports, type Backend, type Dataset } from "@/components/useReports";
 import { CITIES, cityById, DEFAULT_CITY, type City } from "@/lib/cities";
-import { DEFAULT_ORDER, normaliseOrder, type ImportanceKey } from "@/lib/importance";
+import { DEFAULT_ORDER, DEFAULT_SHOWN, normaliseShown, type ImportanceKey } from "@/lib/importance";
+import { PLACE_KINDS } from "@/lib/layers";
 import type { LatLng } from "@/lib/osrm";
 import type { Tone } from "@/lib/palette";
 import type { Report } from "@/lib/reports";
 
 const CITY_KEY = "maddie.city.v1";
 const THEME_KEY = "maddie.theme.v1";
-const ORDER_KEY = "maddie.importance.v2";
+const SHOWN_KEY = "maddie.reports-shown.v1";
+const PLACES_KEY = "maddie.places.v1";
 
 /** A report belongs to a city if it is within this of the centre. */
 const CITY_RADIUS_M = 9_000;
@@ -52,9 +60,14 @@ interface Evidence {
   addReport: (report: Report) => void;
   route: ChosenRoute | null;
   setRoute: (route: ChosenRoute | null) => void;
-  /** Which kinds of report the reader counts as most serious — the dots' shading (`importance.ts`). */
-  order: ImportanceKey[];
-  setOrder: (order: ImportanceKey[]) => void;
+  /** The fixed order of the shades (`importance.ts`) — most direct account first. */
+  order: readonly ImportanceKey[];
+  /** Which classes of safety report the reader chose to see. */
+  shown: ImportanceKey[];
+  setShown: (shown: ImportanceKey[]) => void;
+  /** Which kinds of place the reader counts among the hearts (`PLACE_KINDS` ids). */
+  placeKinds: string[];
+  setPlaceKinds: (kinds: string[]) => void;
 }
 
 const Context = createContext<Evidence | null>(null);
@@ -69,7 +82,8 @@ export default function EvidenceProvider({ children }: { children: ReactNode }) 
   const [cityId, setCityId] = useState(DEFAULT_CITY);
   const [tone, setTone] = useState<Tone>("day");
   const [route, setRoute] = useState<ChosenRoute | null>(null);
-  const [order, setOrderState] = useState<ImportanceKey[]>(DEFAULT_ORDER);
+  const [shown, setShownState] = useState<ImportanceKey[]>(DEFAULT_SHOWN);
+  const [placeKinds, setPlaceKindsState] = useState<string[]>(PLACE_KINDS);
   const city = cityById(cityId);
   const store = useReports(city.centre, CITY_RADIUS_M);
 
@@ -81,8 +95,13 @@ export default function EvidenceProvider({ children }: { children: ReactNode }) 
         const saved = window.localStorage.getItem(CITY_KEY);
         if (saved && CITIES.some((city) => city.id === saved)) setCityId(saved);
         setTone(document.documentElement.dataset.theme === "dark" ? "night" : "day");
-        const savedOrder = window.localStorage.getItem(ORDER_KEY);
-        if (savedOrder) setOrderState(normaliseOrder(JSON.parse(savedOrder)));
+        const savedShown = window.localStorage.getItem(SHOWN_KEY);
+        if (savedShown) setShownState(normaliseShown(JSON.parse(savedShown)));
+        const savedPlaces = window.localStorage.getItem(PLACES_KEY);
+        if (savedPlaces) {
+          const parsed: unknown = JSON.parse(savedPlaces);
+          if (Array.isArray(parsed)) setPlaceKindsState(PLACE_KINDS.filter((kind) => parsed.includes(kind)));
+        }
       } catch {
         // A browser that stores nothing still gets the default city.
       }
@@ -99,12 +118,23 @@ export default function EvidenceProvider({ children }: { children: ReactNode }) 
     }
   }, []);
 
-  const setOrder = useCallback((next: ImportanceKey[]) => {
-    setOrderState(next);
+  const setShown = useCallback((next: ImportanceKey[]) => {
+    const tidy = DEFAULT_ORDER.filter((key) => next.includes(key));
+    setShownState(tidy);
     try {
-      window.localStorage.setItem(ORDER_KEY, JSON.stringify(next));
+      window.localStorage.setItem(SHOWN_KEY, JSON.stringify(tidy));
     } catch {
-      // The order still applies to this visit.
+      // The choice still applies to this visit.
+    }
+  }, []);
+
+  const setPlaceKinds = useCallback((next: string[]) => {
+    const tidy = PLACE_KINDS.filter((kind) => next.includes(kind));
+    setPlaceKindsState(tidy);
+    try {
+      window.localStorage.setItem(PLACES_KEY, JSON.stringify(tidy));
+    } catch {
+      // The choice still applies to this visit.
     }
   }, []);
 
@@ -135,9 +165,12 @@ export default function EvidenceProvider({ children }: { children: ReactNode }) 
     addReport: store.add,
     route: route && route.cityId === city.id ? route : null,
     setRoute,
-    order,
-    setOrder,
-  }), [city, setCity, tone, toggleTheme, store.reports, store.datasets, store.backend, store.error, store.loading, store.add, route, order, setOrder]);
+    order: DEFAULT_ORDER,
+    shown,
+    setShown,
+    placeKinds,
+    setPlaceKinds,
+  }), [city, setCity, tone, toggleTheme, store.reports, store.datasets, store.backend, store.error, store.loading, store.add, route, shown, setShown, placeKinds, setPlaceKinds]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

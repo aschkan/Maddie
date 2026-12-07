@@ -77,7 +77,7 @@ export const PUBLIC: Record<MapService, string> = {
  *
  * Listed so the rule can be asserted rather than merely intended.
  */
-export const OWN_API = ["/api/assess", "/api/reports", "/api/osm/status"] as const;
+export const OWN_API = ["/api/assess", "/api/reports", "/api/suggestions", "/api/osm/status"] as const;
 
 function truthy(value: string | undefined): boolean {
   const raw = value?.trim().toLowerCase();
