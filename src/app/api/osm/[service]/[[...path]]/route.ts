@@ -31,16 +31,42 @@
  * an open proxy on someone's server is their problem within the day.
  */
 
+import { connect } from "node:net";
 import { NextResponse } from "next/server";
 
 import { requestThrough } from "@/lib/proxy-chain";
 import { cacheKey, osmCache } from "@/lib/osm-cache";
 import {
-  hasResults, nothingWorked, PC_RETRY_MS, pcTarget, queryWithin, SERVICES, shouldRotate, upstreamUrl, type Service,
+  hasResults, LOCAL_RETRY_MS, nothingWorked, PC_RETRY_MS, pcTarget, queryWithin, SERVICES, shouldRotate, upstreamUrl, type Service,
 } from "@/lib/osm-forward";
 
 /** When the study PC last failed to answer; not asked again until this. */
 let pcDownUntil = 0;
+/**
+ * Per local Overpass base: skip it until this time. Only a failure to CONNECT
+ * (or a timeout) marks it — a powered-off box behind the tunnel otherwise costs
+ * every query its full timeout before the public path is tried. An answer
+ * that is not 200 (the dispatcher off, a query error) is not marked: the box
+ * is there, and the next query may well succeed.
+ */
+const localDownUntil = new Map<string, number>();
+
+/**
+ * Can a TCP connection to this base be opened within `ms`? Asked before the
+ * OTHER box's copy is queried: a box that lost power does not refuse, it is
+ * silent behind the tunnel, and without this the first query after the outage
+ * waited the full minute-long query timeout to find out.
+ */
+function canConnect(base: string, ms = 1500): Promise<boolean> {
+  return new Promise((resolve) => {
+    const url = new URL(base);
+    const socket = connect({ host: url.hostname, port: Number(url.port) || 80 });
+    const done = (ok: boolean) => { socket.destroy(); resolve(ok); };
+    socket.setTimeout(ms, () => done(false));
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+  });
+}
 import { allowDirectFallback, pool, USER_AGENT, type HopState } from "@/lib/proxy-pool";
 
 export const dynamic = "force-dynamic";
@@ -109,6 +135,12 @@ async function forward(request: Request, service: Service, name: string, parts: 
    */
   if (service.local && body && queryWithin(body.toString("utf8"), service.local.covers)) {
     for (const base of service.local.bases) {
+      if ((localDownUntil.get(base) ?? 0) > Date.now()) continue;
+      const loopback = base.startsWith("http://127.0.0.1");
+      if (!loopback && !(await canConnect(base))) {
+        localDownUntil.set(base, Date.now() + LOCAL_RETRY_MS);
+        continue;
+      }
       try {
         const response = await fetch(base, {
           method: "POST",
@@ -122,8 +154,12 @@ async function forward(request: Request, service: Service, name: string, parts: 
           keep(200, kept, payload);
           return reply(200, kept, payload, service, "local", 1, proxies.capacity());
         }
-      } catch {
-        // Not running there, or busy: the next copy, then the public path.
+      } catch (error) {
+        // Not running there, or too slow: the next copy, then the public path.
+        // Skipped for a minute — unless it was only slow on our OWN copy,
+        // where one heavy query says nothing about the next.
+        const timedOut = error instanceof Error && error.name === "TimeoutError";
+        if (!(loopback && timedOut)) localDownUntil.set(base, Date.now() + LOCAL_RETRY_MS);
       }
     }
   }

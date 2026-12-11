@@ -102,8 +102,22 @@ export function queryWithin(body: string, region: Coverage): boolean {
   return true;
 }
 
-/** aschkan's own Overpass, as parsa reaches it over the tunnel. */
+/**
+ * Each box's own Overpass, as the OTHER box reaches it over the WireGuard
+ * tunnel: a private forwarder on :12346 → that box's 127.0.0.1:12345
+ * (`data/forwards.json` in the proxy, per box, never mirrored).
+ *
+ * Both boxes hold a copy since 11 Dec 2026, so either can lose power and the
+ * survivor still answers from its own. The SAME build runs on both, so the
+ * list names both; on each box one of them is itself, which only costs
+ * anything when its own copy has already failed — and then a refusal from
+ * itself is a millisecond. Order: own (loopback) → aschkan → parsa.
+ */
 export const OVERPASS_RELAY = "http://10.8.0.2:12346";
+export const OVERPASS_RELAY_PARSA = "http://10.8.0.1:12346";
+
+/** A relay that could not be CONNECTED to is skipped this long. */
+export const LOCAL_RETRY_MS = 60_000;
 
 /* ── the study PC: tiles, routing and search, self-hosted ─────────────── */
 
@@ -254,12 +268,15 @@ export const SERVICES: Record<string, Service> = {
     ttlMs: 600_000,
     // The client posts to the base itself, so anything after it is ignored.
     suffix: () => "",
-    // aschkan's own Overpass — the Netherlands, imported from Geofabrik and
-    // updated daily (`/srv/overpass`). Loopback only.
+    // Our own Overpass — the Netherlands, imported from Geofabrik and updated
+    // from its diffs (`/srv/overpass`), on BOTH boxes. This box's copy first,
+    // then the other box's over the tunnel (see OVERPASS_RELAY).
     local: {
-      // aschkan's forwarder 10.8.0.2:12346 → its own 127.0.0.1:12345, private
-      // sources only (the proxy's LAN forwarders, data/forwards.json there).
-      bases: ["http://127.0.0.1:12345/api/interpreter", `${OVERPASS_RELAY}/api/interpreter`],
+      bases: [
+        "http://127.0.0.1:12345/api/interpreter",
+        `${OVERPASS_RELAY}/api/interpreter`,
+        `${OVERPASS_RELAY_PARSA}/api/interpreter`,
+      ],
       covers: NETHERLANDS,
       timeoutMs: 60_000,
     },

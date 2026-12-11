@@ -74,3 +74,14 @@ test("the coverage is the country's shape, not a box that holds Flanders too", (
     assert.equal(queryWithin(form(query), NETHERLANDS), true, `${lat},${lng} is in the Netherlands`);
   }
 });
+
+test("both boxes hold an Overpass copy: own first, then the other over the tunnel", async () => {
+  // 11 Dec 2026: parsa got its own copy, so either box can lose power and the
+  // survivor still answers from local data. Loopback must stay FIRST.
+  const { SERVICES, OVERPASS_RELAY, OVERPASS_RELAY_PARSA } = await import("../src/lib/osm-forward.ts");
+  const bases = SERVICES.overpass?.local?.bases ?? [];
+  assert.equal(bases[0], "http://127.0.0.1:12345/api/interpreter");
+  assert.ok(bases.includes(`${OVERPASS_RELAY}/api/interpreter`));
+  assert.ok(bases.includes(`${OVERPASS_RELAY_PARSA}/api/interpreter`));
+  assert.notEqual(OVERPASS_RELAY, OVERPASS_RELAY_PARSA);
+});
