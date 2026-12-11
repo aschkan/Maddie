@@ -336,7 +336,7 @@ export function summariseInterval(evidence: RouteEvidence, from: number, to: num
   let reportLine = "none shown here";
   if (reports.length > 0) {
     const stories = reports.filter((report) => report.note).length;
-    reportLine = `${reports.length} safety report${reports.length === 1 ? "" : "s"}${stories ? ` · ${stories} with a story` : ""}`;
+    reportLine = `${reports.length} reported safety experience${reports.length === 1 ? "" : "s"}${stories ? ` · ${stories} with a story` : ""}`;
   }
   const busy = inside(evidence.busy ?? []).length;
   const bars = inside(evidence.nightlife ?? []).length;

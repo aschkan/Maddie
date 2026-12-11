@@ -284,7 +284,7 @@ function CompareFor({ city }: { city: City }) {
     { group: "Lighting", title: "lit · unlit · unknown", kind: "lighting", shares: evidence.map((e) => (e ? { lit: e.litPct, unlit: e.unlitPct, unknown: e.unknownPct } : null)) },
     { group: "♥ Places", title: "within 100 m", kind: "bar", values: count((e) => e.places.length) },
     {
-      group: "Safety reports", title: `within ${radius} m`, kind: "bar", values: count((e) => e.reports.length),
+      group: "Reported experiences", title: `within ${radius} m`, kind: "bar", values: count((e) => e.reports.length),
       hiddenNote: reportsOff ? "Hidden — no kind ticked" : undefined,
     },
     { group: "Crowd", title: "Busy streets", kind: "bar", values: count((e) => e.busy.length) },
@@ -305,19 +305,20 @@ function CompareFor({ city }: { city: City }) {
   return (
     <main className="board compare">
       <BoardHeader
-        title="Plan a route"
-        note={<>Three ways from start to destination, side by side. None is recommended and there is no <b>overall score</b> — you decide.</>}
+        title="Urban routes and perceived safety"
+        note={<>Maddie helps you explore and compare urban routes based on factors that may influence your sense of safety. However, we would much rather live in a world where Maddie is unnecessary and every woman can move freely and safely through her city.</>}
       />
 
       {/* ── the side panel: what the data is, the key, and what to show ── */}
       <aside className="side-panel" aria-label="The data, the key and what the map shows">
         <section className="side-sec">
-          <h2 className="side-title">Safety reports <ReportIcons /></h2>
+          <h2 className="side-title">Reported safety experiences <ReportIcons /></h2>
           <DataNote />
-          <p className="side-hint">Darker shade = a more direct account (it happened, and to whom) — not a judgement of how serious it was. Tick what you want to see; tap a dot on the map to read it.</p>
+          <p className="side-hint">Darker shades indicate more direct experiences, not greater severity or risk. Select the categories you want to explore. Click a dot on the map to read the experience shared about that location.</p>
           <ReportKinds counts={kindCounts} />
+          <h3 className="side-sub">Distance from route</h3>
           <label className="slider compact-slider">
-            <span>Count reports within</span>
+            <span>Include experiences within</span>
             <b>{radius} m</b>
             <input
               type="range"
@@ -326,57 +327,60 @@ function CompareFor({ city }: { city: City }) {
               step={25}
               value={radius}
               onChange={(e) => setRadius(Number(e.target.value))}
-              aria-label="How far from a route a safety report still counts"
+              aria-label="How far from a route a reported safety experience is still included"
             />
           </label>
-          <small className="legend-note">of each route. {REPORT_RADIUS_M} m is the default; widen it to include the streets just beside the route.</small>
+          <small className="legend-note">Adjust the distance within which reported experiences are included in the route comparison. The default is {REPORT_RADIUS_M} m. Increasing this distance includes experiences reported in the surrounding streets.</small>
         </section>
 
         <section className="side-sec">
           <h2 className="side-title"><span className="heart">♥</span> Places some people find safe</h2>
-          <p className="side-hint">Here are some places some people find safe — stations, pharmacies, supermarkets…, a door to go in, usually with people. Change them if you disagree.</p>
+          <p className="side-hint">Some people feel safer near places such as stations, pharmacies and supermarkets, where they may find other people or seek help. Choose which types of places you consider helpful for your own safety.</p>
           <PlaceChecklist />
         </section>
 
         <section className="side-sec">
-          <h2 className="side-title">Lighting</h2>
-          <span className="legend-row"><i className="sw sw-line" style={{ background: "var(--lit)" }} /> Lit — street lighting is mapped</span>
-          <span className="legend-row"><span className="area-swatch" aria-hidden /> Lit streets are drawn only inside this outline</span>
-          <small className="legend-note">The options below do not appear on the map — only in the comparison:</small>
-          <span className="legend-row"><Swatch colour="var(--unlit)" /> Unlit — mapped as having no lighting</span>
-          <span className="legend-row"><Swatch colour="" hatch /> Unknown — nobody has mapped it</span>
+          <h2 className="side-title">Street lighting</h2>
+          <span className="legend-row"><i className="sw sw-line" style={{ background: "var(--lit)" }} /> Streets with lighting</span>
+          <span className="legend-row"><Swatch colour="var(--unlit)" /> Streets without lighting</span>
+          <span className="legend-row"><Swatch colour="" hatch /> Streets with unknown lighting conditions</span>
+          <span className="legend-row"><span className="area-swatch" aria-hidden /> Dashed outline: area where street lighting is displayed on the map.</span>
+          <small className="legend-note">Streets without lighting or with unknown lighting conditions are explicitly shown only in the route comparison chart, not on the map.</small>
         </section>
 
         <section className="side-sec">
-          <h2 className="side-title">Crowd</h2>
+          <h2 className="side-title">Potential crowds</h2>
           <label className="check legend-row">
             <input type="checkbox" checked={showBusy} onChange={() => setShowBusy(!showBusy)} />
-            <span className="busy-swatch" aria-hidden /> Busy streets &amp; squares (shaded area)
+            <span className="busy-swatch" aria-hidden /> Pedestrian streets and public squares
           </label>
           <label className="check legend-row">
             <input type="checkbox" checked={showBars} onChange={() => setShowBars(!showBars)} />
-            <span className="bar-mark" aria-hidden>+</span> Bars, pubs &amp; cafés — a crowd, but not every crowd feels the same
+            <span className="bar-mark" aria-hidden>+</span> Bars, pubs and cafés
           </label>
+          <small className="legend-note">These are places where people are likely to gather.</small>
         </section>
 
         <section className="side-sec">
-          <h2 className="side-title">Parks &amp; underpasses</h2>
-          <span className="legend-row"><Swatch colour="var(--park)" /> Through a park <span className="arch" aria-hidden>∩</span> Underpass</span>
-          <small className="legend-note">In the comparison only.</small>
+          <h2 className="side-title">Parks and underpasses</h2>
+          <span className="legend-row"><Swatch colour="var(--park)" /> Route sections passing through parks</span>
+          <span className="legend-row"><span className="arch" aria-hidden>∩</span> Route sections passing through underpasses</span>
+          <small className="legend-note">These features are explicitly indicated only in the route comparison chart, not on the map.</small>
         </section>
 
         <section className="side-sec">
           <h2 className="side-title">Routes</h2>
           <span className="legend-row">{routes.map((_, i) => <RouteChip key={i} index={i} on={chosen === null || i === chosen} />)}</span>
-          <small className="legend-note">Three ways from start to destination, presented in random order. All are options; none is labelled better or worse.</small>
-          <span className="legend-row"><span className="sel-swatch" aria-hidden /> Black outline = the route you selected. Click its row again to see all three.</span>
-          <span className="legend-row"><span className="cursor-swatch" aria-hidden /> A point along the selected route</span>
+          <small className="legend-note">Three alternative routes from your starting point to your destination, presented in random order. You decide which route best suits your preferences.</small>
+          <span className="legend-row"><span className="sel-swatch" aria-hidden /> Selected route. Click its row again to display all three routes.</span>
+          <span className="legend-row"><span className="cursor-swatch" aria-hidden /> Point along the selected route.</span>
+          <h3 className="side-sub">Travel time</h3>
           <label className="slider compact-slider">
-            <span>Fade routes taking more than</span>
-            <b>+{extra} min</b>
-            <input type="range" min={0} max={30} value={extra} onChange={(e) => setExtra(Number(e.target.value))} aria-label="Maximum extra time" />
+            <span>Fade routes that take more than</span>
+            <b>{extra} min</b>
+            <input type="range" min={0} max={30} value={extra} onChange={(e) => setExtra(Number(e.target.value))} aria-label="Minutes longer than the fastest route" />
           </label>
-          <small className="legend-note">than the quickest. Fades; never ranks.</small>
+          <small className="legend-note">longer than the fastest route.</small>
         </section>
 
         <Sources compact />
@@ -490,7 +494,7 @@ function CompareFor({ city }: { city: City }) {
           <section className="card timeline-card">
             <div className="card-head">
               <h2>Compare the routes along the way</h2>
-              <span className="card-hint">{chosen === null ? "From start to destination. Click a route to select it." : "Drag along the selected route to look at one stretch."}</span>
+              <span className="card-hint">{chosen === null ? "From start to destination. Click a route to select it." : "Click and drag across the selected route in the chart to explore a specific part of your journey."}</span>
             </div>
             {routes.length > 0 && (
               <Timeline
@@ -525,12 +529,12 @@ function CompareFor({ city }: { city: City }) {
                 <dl className="interval-facts">
                   <dt>Lighting</dt><dd>{summary.lighting}</dd>
                   <dt>♥ Places</dt><dd>{summary.places === 0 ? "none nearby" : `${summary.places} · ${summary.openingHours}`}</dd>
-                  <dt>Safety reports</dt><dd>{reportsOff ? <span className="struck-note">hidden — no kind ticked</span> : summary.reports}</dd>
+                  <dt>Reported safety experiences</dt><dd>{reportsOff ? <span className="struck-note">hidden — no kind ticked</span> : summary.reports}</dd>
                   <dt>Crowd</dt><dd>{summary.crowd}</dd>
                 </dl>
                 <h3>What people said here</h3>
                 {reportsOff ? (
-                  <p className="note">No kind of safety report is ticked, so their stories are hidden too.</p>
+                  <p className="note">No kind of reported experience is ticked, so their stories are hidden too.</p>
                 ) : summary.stories.length > 0 ? (
                   <ul className="stories">
                     {summary.stories.map((story) => (

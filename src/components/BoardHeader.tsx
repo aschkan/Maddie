@@ -36,7 +36,7 @@ export default function BoardHeader({ title, note }: { title: string; note: Reac
   return (
     <header className="board-head">
       <div className="board-title">
-        <h1>Maddie — {title}</h1>
+        <h1>Maddie: {title}</h1>
         <p className="board-sub">See what is known about the streets between your start and your destination — and decide for yourself.</p>
       </div>
       <p className="board-note">{note}</p>
@@ -75,7 +75,7 @@ export function Sources({ compact = false }: { compact?: boolean }) {
     // The side panel's version: the credit Pointer requires, in one short block.
     return (
       <footer className="sources compact">
-        <p><b>Safety reports:</b> {count}{reportError && <span className="warn"> — {reportError}</span>}</p>
+        <p><b>Reported safety experiences:</b> {count}{reportError && <span className="warn"> — {reportError}</span>}</p>
         <p>
           <b>Source:</b> {POINTER_CREDIT}
           {pointer?.exportedAt && <> (export of {DATE.format(new Date(pointer.exportedAt))})</>}. Not for commercial use.
@@ -87,14 +87,14 @@ export function Sources({ compact = false }: { compact?: boolean }) {
   return (
     <footer className="sources">
       <p>
-        <b>Safety reports:</b>{" "}
+        <b>Reported safety experiences:</b>{" "}
         {count}
         {backend === "browser" && " — no database on this server, so only this browser's own reports"}
         {reportError && <span className="warn"> — {reportError}</span>}
       </p>
       <p>
         <b>Source:</b> {POINTER_CREDIT}
-        {pointer?.exportedAt && <> (export of {DATE.format(new Date(pointer.exportedAt))})</>}. A safety report is
+        {pointer?.exportedAt && <> (export of {DATE.format(new Date(pointer.exportedAt))})</>}. A reported safety experience is
         a place a respondent pinned on Pointer&apos;s national map &ldquo;Onveilige plekken&rdquo;, with the reason they
         gave — something happened to them, to someone they know, or the place feels threatening. Not police records,
         and not a measure of risk. Not for commercial use.

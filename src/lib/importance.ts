@@ -55,17 +55,17 @@ export type ImportanceKey = "harassment-me" | "harassment-others" | "me" | "othe
 export const IMPORTANCE_ITEMS: { id: ImportanceKey; label: string; hint: string }[] = [
   {
     id: "harassment-me",
-    label: "Harassment or catcalling — happened to the person reporting",
+    label: "Personally experienced harassment or catcalling",
     hint: "The story mentions harassment or catcalling (a basic keyword check, Dutch and English) and the respondent says it happened to them.",
   },
   {
     id: "harassment-others",
-    label: "Harassment or catcalling — happened to someone else",
+    label: "Harassment or catcalling experienced by someone else",
     hint: "The story mentions harassment or catcalling, and it happened to someone else (or the respondent does not say to whom).",
   },
-  { id: "me", label: "Something else happened to the person reporting", hint: "Something happened to the respondent here; the story does not mention harassment or catcalling." },
-  { id: "others", label: "Something else happened to someone else", hint: "Something happened to someone the respondent knows of; no mention of harassment or catcalling." },
-  { id: "feeling", label: "Nothing happened — the place feels threatening", hint: "The surroundings feel threatening, or no reason was given. Nothing is said to have happened." },
+  { id: "me", label: "Other personally experienced incidents", hint: "Something happened to the respondent here; the story does not mention harassment or catcalling." },
+  { id: "others", label: "Other incidents experienced by someone else", hint: "Something happened to someone the respondent knows of; no mention of harassment or catcalling." },
+  { id: "feeling", label: "Feelings of insecurity without a specific incident", hint: "The surroundings feel threatening, or no reason was given. Nothing is said to have happened." },
 ];
 
 /** The fixed order of the shades: the most direct account first. */

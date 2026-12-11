@@ -292,7 +292,7 @@ function ExploreFor({ city }: { city: City }) {
             <h2>What to show</h2>
             <label className="check">
               <input type="checkbox" checked={community} onChange={() => setCommunity(!community)} />
-              <span>Safety reports <ReportIcons /><small>Pointer survey + community reports</small></span>
+              <span>Reported safety experiences <ReportIcons /><small>Pointer survey + community reports</small></span>
             </label>
             <DataNote />
             <label className="check">
@@ -314,7 +314,7 @@ function ExploreFor({ city }: { city: City }) {
           </section>
 
           <section>
-            <h2>Which safety reports the map shows</h2>
+            <h2>Which reported safety experiences the map shows</h2>
             <p className="note">Darker shade = a more direct account (it happened, and to whom) — not a judgement of how serious it was.</p>
             <ReportKinds counts={kindCounts} disabled={!community} />
           </section>
@@ -387,9 +387,9 @@ function ExploreFor({ city }: { city: City }) {
         {/* ── the map ─────────────────────────────────────────────────── */}
         <section className="card map-card">
           <div className="card-head">
-            <h2>{city.name} — safety reports</h2>
+            <h2>{city.name} — reported safety experiences</h2>
             <Key items={[
-              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Safety report (darker = more direct account)" },
+              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Reported safety experience (darker = more direct account)" },
               { swatch: <span className="heart" aria-hidden>♥</span>, label: "A place some people find safe" },
               { swatch: <i className="sw sw-area" aria-hidden />, label: districts.length ? selectionLabel : "Tap a neighbourhood" },
             ]} />
@@ -418,7 +418,7 @@ function ExploreFor({ city }: { city: City }) {
               onTiles={setTilesOk}
             />
             {!tilesOk && <p className="map-banner">The basemap did not load — the records are still drawn where they are.</p>}
-            {ev.reportsLoading && <p className="map-banner">Loading the safety reports…</p>}
+            {ev.reportsLoading && <p className="map-banner">Loading the reported safety experiences…</p>}
             {adding && !draft && <p className="map-banner">Tap the place on the map.</p>}
             {draft && (
               <form className="draft" onSubmit={(event) => { event.preventDefault(); saveDraft(); }}>
@@ -468,7 +468,7 @@ function ExploreFor({ city }: { city: City }) {
             series={series}
             focus={focus}
             onPick={pickType}
-            axisLabel="Safety reports"
+            axisLabel="Reported safety experiences"
             total={reasonTotal}
             selectionLabel={selectionLabel}
           />
@@ -486,7 +486,7 @@ function ExploreFor({ city }: { city: City }) {
                 <button type="button" className="link" onClick={() => setDistricts([])}>Clear</button>
               </div>
               <dl className="facts">
-                <dt>Safety reports</dt>
+                <dt>Reported safety experiences</dt>
                 <dd><b>{areaFacts.count.toLocaleString("en-GB")}</b> ({pct(areaFacts.count, areaFacts.cityCount)} of {city.name})</dd>
                 <dt>Mostly after dark</dt>
                 <dd>{areaFacts.afterDark} ({pct(areaFacts.afterDark, areaFacts.count)})</dd>
@@ -508,7 +508,7 @@ function ExploreFor({ city }: { city: City }) {
                 <i style={{ width: `${areaFacts.unlit}%`, background: "var(--unlit)" }} />
                 <i className="sw-hatch" style={{ width: `${areaFacts.unknown}%` }} />
               </div>
-              <p className="note">Counts, not a rating: more safety reports can mean more people answered the survey here.{city.figures === "osm" ? "" : " Lighting and place figures are not measured yet."}</p>
+              <p className="note">Counts, not a rating: more reported safety experiences can mean more people answered the survey here.{city.figures === "osm" ? "" : " Lighting and place figures are not measured yet."}</p>
             </section>
           )}
 
@@ -522,7 +522,7 @@ function ExploreFor({ city }: { city: City }) {
               Reports per month — when the survey was filled in, not when anything happened. Tap a month to filter.
               {undated > 0 && <> {undated.toLocaleString("en-GB")} reported during a window with no day are not drawn.</>}
             </p>
-            <MonthBars bins={monthBins} focus={month} onPick={(id) => setMonth((current) => (current === id ? null : id))} yLabel="Safety reports" />
+            <MonthBars bins={monthBins} focus={month} onPick={(id) => setMonth((current) => (current === id ? null : id))} yLabel="Reported safety experiences" />
           </section>
 
           {/* ── how people adapt ─────────────────────────────────────────── */}
@@ -541,7 +541,7 @@ function ExploreFor({ city }: { city: City }) {
         </div>
       </div>
 
-      <p className="caveat">Safety reports are what respondents told a survey, not incident risk. Missing lighting stays unknown.</p>
+      <p className="caveat">Reported safety experiences are what respondents told a survey, not incident risk. Missing lighting stays unknown.</p>
       <Sources />
     </main>
   );

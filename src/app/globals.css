@@ -509,14 +509,14 @@ svg .cursor-dot { fill: var(--trip); }
 /* The routes in numbers — bars under group headers (FactorBars in charts.tsx). */
 .fbars { display: grid; grid-template-columns: 70px repeat(var(--cols, 6), minmax(86px, 1fr)); overflow-x: auto; column-gap: 0; }
 .fb-row { display: contents; cursor: pointer; }
-.fb-group { padding: 4px 8px 2px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line-2); font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+.fb-group { padding: 4px 8px 2px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line-2); font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.25; }
 .fb-title { padding: 4px 8px 6px; border-left: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--ink-2); line-height: 1.25; }
 .fb-title.struck { text-decoration: line-through; color: var(--ink-3); }
 .fb-name { display: flex; align-items: center; padding: 6px 4px 6px 0; border-top: 1px solid var(--line); }
 .fb-cell { min-width: 0; padding: 6px 6px; border-left: 1px solid var(--line); border-top: 1px solid var(--line); display: flex; align-items: center; }
 .fb-cell > div { width: 100%; }
 .fb-bar svg { display: block; overflow: visible; font-family: var(--sans); }
-.fb-bar .value { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+.fb-bar .value { font-size: 12.5px; font-weight: 400; fill: var(--ink); }
 .fb-bar .tick { font-size: 11px; fill: var(--ink-3); }
 .fb-bar .axis { stroke: var(--line-2); stroke-width: 1; }
 .fb-share { display: block; margin-top: 3px; font-size: 11px; color: var(--ink-3); line-height: 1.25; }
@@ -701,7 +701,7 @@ svg .cursor-dot { fill: var(--trip); }
 .check > .busy-swatch { width: 16px; }
 .side-panel .legend-row { display: flex; flex-wrap: nowrap; }
 .data-note .info { height: 16px; }
-.sel-swatch { display: inline-block; flex: none; width: 18px; height: 12px; border: 3px solid var(--ink); border-radius: 3px; }
+.sel-swatch { display: inline-block; flex: none; width: 18px; height: 12px; border: 3px solid var(--ink-2); border-radius: 5px; }
 .crowd-icon { background: none; border: 0; }
 .key-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .key-toggle input { width: 15px; height: 15px; }
@@ -767,8 +767,11 @@ svg .cursor-dot { fill: var(--trip); }
 
 @media (min-width: 760px) {
   .board { padding-left: 20px; padding-right: 20px; }
-  .board-head { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 6px 24px; }
-  .board-note { grid-column: 2; grid-row: 1; text-align: right; padding-top: 6px; }
+  /* Title sized to itself, the note takes what is left — an `auto` note column
+     grew with the longer sentence (11 Dec 2026) and crushed the title to one letter wide. */
+  .board-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 6px 24px; }
+  .board-title h1 { white-space: nowrap; }
+  .board-note { grid-column: 2; grid-row: 1; justify-self: end; max-width: 720px; text-align: right; padding-top: 6px; }
   .board-nav { grid-column: 1 / -1; }
   .trip-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .more-grid, .area-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -788,7 +791,7 @@ svg .cursor-dot { fill: var(--trip); }
   .board { padding: 18px 22px 22px; gap: 12px; }
   .board-title h1 { font-size: 24px; }
   .board-sub { font-size: 12.5px; }
-  .board-head { grid-template-columns: 1fr auto; }
+  .board-head { grid-template-columns: auto minmax(0, 1fr); }
   .board-note { grid-column: 2; grid-row: 1; padding-top: 4px; font-size: 13px; }
   .board-nav { grid-column: 2; grid-row: 2; justify-self: end; gap: 4px; }
   .board-nav a, .board-nav .theme { min-height: 26px; padding: 0 10px; font-size: 12px; }
@@ -915,17 +918,20 @@ svg .cursor-dot { fill: var(--trip); }
 .btn-mini:disabled { opacity: .4; }
 
 .compact-slider { margin-top: 4px; font-size: 12.5px; }
+.side-sub { margin: 8px 0 0; font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .compact-slider input { min-height: 22px; }
 
-/* The selected route: a thick black outline, the same in the table and the timeline. */
-.fb-row.sel > div { border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
-.fb-row.sel > div:first-child { border-left: 3px solid var(--ink); border-radius: 4px 0 0 4px; }
-.fb-row.sel > div:last-child { border-right: 3px solid var(--ink); }
+/* The selected route: a thick DARK GREY outline with rounded ends and room on
+   the left (Evanthia, 11 Dec 2026: grey reads softer than black, sharp corners
+   looked harsh), the same in the table and the timeline. */
+.fb-row.sel > div { border-top: 3px solid var(--ink-2); border-bottom: 3px solid var(--ink-2); }
+.fb-row.sel > div:first-child { border-left: 3px solid var(--ink-2); border-radius: 10px 0 0 10px; padding-left: 10px; }
+.fb-row.sel > div:last-child { border-right: 3px solid var(--ink-2); border-radius: 0 10px 10px 0; }
 .fb-row:focus-visible > div { background: color-mix(in srgb, var(--selection) 8%, transparent); }
-.fb-name { padding-right: 6px; }
+.fb-name { padding-left: 10px; padding-right: 6px; }
 /* The timeline's selected ROUTE: black, like its table row (`.chart .selected-outline` is blue selection elsewhere). */
-.chart.timeline .selected-outline { fill: none; stroke: var(--ink); stroke-width: 3; }
-.timeline .track-count { font-weight: 700; fill: var(--ink); }
+.chart.timeline .selected-outline { fill: none; stroke: var(--ink-2); stroke-width: 3; }
+.timeline .track-count { font-weight: 400; fill: var(--ink); }
 
 /* What people said along the chosen route. */
 .interval h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 14px; }

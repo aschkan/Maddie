@@ -287,7 +287,9 @@ async function forward(request: Request, service: Service, name: string, parts: 
    * why it is `directWorks` rather than a flag somebody has to know to set.
    */
   let fallbackSaid: number | null = null;
-  const haveDirect = allowDirectFallback(proxies) && proxies.takeDirect();
+  // WAIT for a lane: with an empty pool both are usually just busy with the
+  // other pieces of this same read, and free again within a second or two.
+  const haveDirect = allowDirectFallback(proxies) && (await proxies.waitForDirect());
   if (haveDirect) {
     try {
       const response = await send(null, attempt + 1);

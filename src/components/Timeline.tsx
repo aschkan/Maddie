@@ -35,7 +35,7 @@ import { REPORT_OPACITY, REPORT_RADIUS } from "@/lib/palette";
 import { type RouteEvidence } from "@/lib/evidence";
 
 /** Same names, same order as the bars' group headers. */
-export const TRACKS = ["Lighting", "♥ Places", "Safety reports", "Crowd", "Parks & underpasses"] as const;
+export const TRACKS = ["Lighting", "♥ Places", "Reported experiences", "Crowd", "Parks & underpasses"] as const;
 
 interface Props {
   evidence: (RouteEvidence | null)[];
@@ -190,7 +190,7 @@ export default function Timeline({ evidence, inks, hidden, selected, onSelect, b
                   ))}
                   {/* reports — or, switched off, a sentence saying so (never an empty track) */}
                   {reportsHidden ? (
-                    <text x={plotX + 4} y={yTrack(2) + trackH / 2 + 4} className="tick hidden-note">Hidden — no kind of safety report is ticked</text>
+                    <text x={plotX + 4} y={yTrack(2) + trackH / 2 + 4} className="tick hidden-note">Hidden — no kind of reported experience is ticked</text>
                   ) : (
                     <line x1={x(0)} x2={x(1)} y1={yTrack(2) + trackH / 2} y2={yTrack(2) + trackH / 2} className="track" />
                   )}
@@ -247,7 +247,7 @@ export default function Timeline({ evidence, inks, hidden, selected, onSelect, b
               )}
 
               {on && (
-                <rect x={1} y={y0 + 2} width={width - 2} height={blockH - 4} rx={4} className="selected-outline" pointerEvents="none" />
+                <rect x={1} y={y0 + 2} width={width - 2} height={blockH - 4} rx={10} className="selected-outline" pointerEvents="none" />
               )}
               {on && cursor !== null && (
                 <g pointerEvents="none">

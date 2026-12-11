@@ -56,7 +56,7 @@ export function ReportKinds({ counts, disabled = false }: { counts?: Partial<Rec
   const toggle = (key: ImportanceKey) =>
     setShown(shown.includes(key) ? shown.filter((k) => k !== key) : [...shown, key]);
   return (
-    <ul className="checklist" aria-label="Which safety reports to show">
+    <ul className="checklist" aria-label="Which reported safety experiences to show">
       {IMPORTANCE_ITEMS.map((item, rank) => (
         <li key={item.id}>
           <label className="check" title={item.hint}>
@@ -106,7 +106,7 @@ export function PlaceChecklist() {
   return (
     <div className="place-check">
       <button type="button" className="section-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{changed ? `${placeKinds.length} of ${PLACE_KINDS.length} kinds shown` : "Change them if you disagree"}</span>
+        <span>{changed ? `${placeKinds.length} of ${PLACE_KINDS.length} kinds shown` : "Customize safe place types"}</span>
       </button>
       {open && (
         <div className="place-pop">
@@ -142,9 +142,9 @@ export function DataNote() {
   return (
     <div className="data-note">
       <p>
-        Places women pinned on Pointer&apos;s national map <i>&ldquo;Onveilige plekken&rdquo;</i>, answering
-        {" "}<i>where do you feel uneasy, and why?</i> Each says whether something happened to them, to someone else, or
-        whether the place itself feels threatening.{" "}
+        These are places marked by women on Pointer&apos;s national map, <i>&ldquo;Onveilige plekken&rdquo;</i> (Unsafe Places), in
+        response to the question <i>&ldquo;Where do you feel uneasy, and why?&rdquo;</i> Each contribution describes a personal
+        experience, an incident involving someone else, or a perception of the place itself.{" "}
         <button type="button" className="info" aria-expanded={open} aria-label="Where the data comes from" onClick={() => setOpen(!open)}>
           <Info size={14} aria-hidden />
         </button>

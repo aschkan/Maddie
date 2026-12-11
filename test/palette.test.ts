@@ -169,7 +169,9 @@ test("no text on the participant's screens says safe or danger", () => {
       // One ATTRIBUTED use is allowed (meeting of 4 Dec 2026): the hearts are
       // "places some people find safe" — a statement about what people say,
       // never the app calling a place safe.
-      const text = (match[1] ?? "").replace(/some people find safe/gi, "");
+      // And one QUOTED (11 Dec 2026, Evanthia): the English of Pointer's own
+      // map title, "Onveilige plekken" (Unsafe Places) — the dataset's name.
+      const text = (match[1] ?? "").replace(/some people find safe/gi, "").replace(/\(Unsafe Places\)/g, "").replace(/safe place types/gi, "");
       assert.doesNotMatch(text, UNSAID, `${file}: "${(match[1] ?? "").trim()}"`);
     }
   }

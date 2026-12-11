@@ -308,6 +308,28 @@ test("only so many requests may go out directly at once", async () => {
   assert.equal(proxies.takeDirect(), true);
 });
 
+test("the last-chance fallback WAITS for a busy direct lane instead of failing", async () => {
+  /*
+   * 11 Dec 2026: no working proxy, both lanes busy with the other pieces of
+   * the same read, and the extra pieces answered 502 in 0.2 s — "reading…"
+   * forever for the supervisors. A busy lane frees in a second; wait for it.
+   */
+  const { ProxyPool, DIRECT_CONCURRENCY } = await import("../src/lib/proxy-pool.ts");
+  const proxies = new ProxyPool();
+  proxies.directState = { ok: true, lastError: null, lastCheck: Date.now(), latencyMs: 10 };
+  for (let i = 0; i < DIRECT_CONCURRENCY; i++) assert.equal(proxies.takeDirect(), true);
+
+  setTimeout(() => proxies.releaseDirect(), 250);
+  assert.equal(await proxies.waitForDirect(5_000), true);
+
+  // Still bounded: nothing frees, it gives up rather than hanging the request.
+  assert.equal(await proxies.waitForDirect(300), false);
+
+  // And never on a machine where direct does not work.
+  const blocked = new ProxyPool();
+  assert.equal(await blocked.waitForDirect(300), false);
+});
+
 test("a server that cannot go out directly never claims the direct lane", async () => {
   const { ProxyPool } = await import("../src/lib/proxy-pool.ts");
   const proxies = new ProxyPool();

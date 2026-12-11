@@ -125,9 +125,9 @@ export default function DashboardBoard() {
 
       <div className="area-grid">
         <section className="card">
-          <div className="card-head"><h2>Which neighbourhoods have the most safety reports, for their size?</h2></div>
-          <p className="card-sub">Safety reports per km of road. Higher means more places were reported relative to the street network — not more risk. Tap one to focus the page on it.</p>
-          <RankBars rows={perKm} highlight={picked} axisLabel="Safety reports per km of road" onPick={(id) => setPicked(id === picked ? null : id)} />
+          <div className="card-head"><h2>Which neighbourhoods have the most reported safety experiences, for their size?</h2></div>
+          <p className="card-sub">Reported safety experiences per km of road. Higher means more places were reported relative to the street network — not more risk. Tap one to focus the page on it.</p>
+          <RankBars rows={perKm} highlight={picked} axisLabel="Reported safety experiences per km of road" onPick={(id) => setPicked(id === picked ? null : id)} />
         </section>
 
         <section className="card">
@@ -148,7 +148,7 @@ export default function DashboardBoard() {
 
         <section className="card">
           <div className="card-head"><h2>Who reported, and why? — {scope}</h2></div>
-          <p className="card-sub">Each cell is a count of safety reports, by the respondent&apos;s age band and the reason they gave. {withAge} of {here.length} give an age.</p>
+          <p className="card-sub">Each cell is a count of reported safety experiences, by the respondent&apos;s age band and the reason they gave. {withAge} of {here.length} give an age.</p>
           <Heatmap
             rows={REPORT_TYPES.map((type) => type.short)}
             cols={AGE_BANDS}
@@ -165,11 +165,11 @@ export default function DashboardBoard() {
             Reports per month: when the survey was filled in, not when anything happened, and not a trend in risk.
             Hover a bar for the reasons.{here.length > dated.length && <> {here.length - dated.length} reported during a window with no day are not drawn.</>}
           </p>
-          <MonthBars bins={monthBins} focus={null} yLabel="Safety reports" height={170} />
+          <MonthBars bins={monthBins} focus={null} yLabel="Reported safety experiences" height={170} />
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>How far are safety reports from the route you picked?</h2></div>
+          <div className="card-head"><h2>How far are reported safety experiences from the route you picked?</h2></div>
           <p className="card-sub">
             {ev.route ? <>Route: {ev.route.label}.</> : <>No route picked yet — measured to a default walk through {city.name}. <Link href="/">Pick one →</Link></>}
             {" "}Distance from each safety report in {scope} to the line.
@@ -179,7 +179,7 @@ export default function DashboardBoard() {
             binLabel={(i) => String(i * DISTANCE_BIN)}
             tickEvery={[0, 5, 10, 15, 20, 24]}
             xLabel="Distance (m)"
-            yLabel="Safety reports"
+            yLabel="Reported safety experiences"
             height={190}
           />
         </section>
@@ -189,7 +189,7 @@ export default function DashboardBoard() {
           <table className="provenance">
             <tbody>
               <tr>
-                <th>Safety reports<small>Pointer survey (KRO-NCRV) + study team + community</small></th>
+                <th>Reported safety experiences<small>Pointer survey (KRO-NCRV) + study team + community</small></th>
                 <td>{here.length} in {scope} · {stories} with a shared story{latest ? ` · last ${DATE.format(new Date(latest))}` : ""}</td>
               </tr>
               <tr>
@@ -217,7 +217,7 @@ export default function DashboardBoard() {
         </section>
       </div>
 
-      <p className="caveat">A count is a count: no verdict, no forecast, no rating. Safety reports describe what respondents told a survey, not incident risk.</p>
+      <p className="caveat">A count is a count: no verdict, no forecast, no rating. Reported safety experiences describe what respondents told a survey, not incident risk.</p>
       <Sources />
     </main>
   );

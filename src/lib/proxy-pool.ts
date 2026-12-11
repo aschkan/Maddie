@@ -237,6 +237,9 @@ export const STARVING = 6;
  * to a proxy instead of queueing behind it.
  */
 export const DIRECT_CONCURRENCY = 2;
+
+/** How long the last-chance fallback waits for a busy direct lane. */
+export const DIRECT_WAIT_MS = 30_000;
 /**
  * How many fresh addresses to try per round.
  *
@@ -633,6 +636,27 @@ export class ProxyPool {
 
   releaseDirect(): void {
     this.directBusy = Math.max(0, this.directBusy - 1);
+  }
+
+  /**
+   * `takeDirect()`, but WAITING for a busy lane instead of giving up.
+   *
+   * Only for the last-chance fallback, after the pool has had its turn. With
+   * no working proxy — the normal state of a public list — every piece beyond
+   * the two direct lanes reached the fallback while both lanes were busy, got
+   * `false` in a millisecond and answered 502. That is what showed the
+   * supervisors "reading…" forever on 11 Dec 2026: half the pieces of every
+   * read failed in 0.2 s while the other half came back fine. A lane in use
+   * comes free in about a second; waiting for it is the whole fix.
+   */
+  async waitForDirect(maxMs = DIRECT_WAIT_MS): Promise<boolean> {
+    if (!this.directWorks) return false;
+    const until = Date.now() + maxMs;
+    while (!this.takeDirect()) {
+      if (Date.now() >= until || !this.directWorks) return false;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return true;
   }
 
   /**

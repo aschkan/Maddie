@@ -256,3 +256,13 @@ The biggest change is the layout: **Plan a route fits one laptop screen** (check
 
 - Show Evanthia the changes, then send the demo to Angelos and ask him to say what he thinks each element means.
 - Suggestions are stored per deployment database; a reseed drops them with the rest (export first if any have come in).
+
+## 10. Feedback of 11 Dec 2026 (Evanthia, by email) — wording and polish
+
+- **Title:** "Maddie: Urban routes and perceived safety" (was "Maddie — Plan a route"; the tab is still "Plan a route"). Header sentence: *Maddie helps you explore and compare urban routes based on factors that may influence your sense of safety. However, we would much rather live in a world where Maddie is unnecessary and every woman can move freely and safely through her city.*
+- **"Reported safety experiences", never "safety reports"** — not every contribution describes an incident, and "reports" reads as police reports. Short form in the table and the timeline: "Reported experiences".
+- The five classes are now worded *Personally experienced harassment or catcalling* · *Harassment or catcalling experienced by someone else* · *Other personally experienced incidents* · *Other incidents experienced by someone else* · *Feelings of insecurity without a specific incident*.
+- The data note names Pointer's map with its English gloss, "Onveilige plekken" (Unsafe Places) — a quoted exception the word test allows, beside "places some people find safe" and the button "Customize safe place types" (her wording).
+- Side panel sections: *Distance from route*, *Street lighting* (with / without / unknown, and the dashed outline), *Potential crowds*, *Parks and underpasses*, *Routes* with *Travel time* ("Fade routes that take more than N minutes longer than the fastest route").
+- **Selected route outline: dark grey (`--ink-2`), rounded (10 px), with room on the left** — in the table, the timeline and the legend swatch. Column titles, cell numbers and the timeline's count are not bold.
+- Timeline hint: "Click and drag across the selected route in the chart to explore a specific part of your journey."
