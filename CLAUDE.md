@@ -700,8 +700,18 @@ Geofabrik's diffs, served on `127.0.0.1:12345` by `scripts/overpass/http.js`.
   the border on purpose: a Dutch point left out is asked of the public servers
   (slower, never wrong); a Belgian point let in would be answered "nothing here".
   `test/overpass-mirrors.test.ts` asks about six border cities.
-- **On parsa there is no local Overpass**, so the loopback base refuses in about a
-  millisecond and parsa behaves exactly as before.
+- **Both boxes hold a copy since 11 Dec 2026** (parsa's on its SSD, units
+  `User=parsa`, `RemoveIPC=no` on both — logind otherwise deletes the
+  dispatcher's shared memory when the last SSH session ends). Order: own copy,
+  then the other box's over the tunnel (:12346 forward, per box); a box's own
+  tunnel address is skipped. At most `LOCAL_CONCURRENCY` (4) queries per copy,
+  the rest wait for whichever copy frees first — twelve at once on aschkan's
+  5400 rpm disk took 59 s with four timeouts, on parsa 12 s.
+- **`x-osm-exits` counts our copy as `LOCAL_EXITS` (24).** It was the public
+  pool alone, so with no working proxy it said 0 and a 32 km route went out as
+  ONE `around:` query — which our copy cannot finish inside its 25 s timeout.
+- **The apply unit starts from `auto`**, never a fixed id: a fixed id replays
+  every diff since it on each restart, which kept aschkan's data at 10 Oct.
 - **The storage is a 40 GB ext4 IMAGE on the NTFS data drive** ("New Volume",
   `/mnt/data/linux/maddie-overpass.ext4`, loop-mounted at `/srv/overpass`, both
   `nofail` in fstab). aschkan's root is 48 GB and was 96% full; resizing it would

@@ -119,6 +119,26 @@ export const OVERPASS_RELAY_PARSA = "http://10.8.0.1:12346";
 /** A relay that could not be CONNECTED to is skipped this long. */
 export const LOCAL_RETRY_MS = 60_000;
 
+/**
+ * How many ways out our own Overpass counts as, in `x-osm-exits`.
+ *
+ * The client cuts a route into as many pieces as the server says it can carry
+ * (`piecesForRoute`), and that number used to be the PUBLIC pool's alone. With
+ * no working public proxy it was 0, so the client asked for the whole route as
+ * ONE query — and our own copy answered a 32 km route's single `around:` query
+ * with a 25 s timeout (42 s on parsa, 79 s on aschkan's disk), while the same
+ * route in twelve 2.7 km pieces took about 2 s a piece. Our copy has no per-IP
+ * limit, so it carries every piece the length asks for: 24 is `MAX_CHUNKS`
+ * doubled, because the client halves it.
+ */
+export const LOCAL_EXITS = 24;
+
+/** Queries at once per Overpass copy before the next copy is used. */
+export const LOCAL_CONCURRENCY = 4;
+
+/** The longest a query waits for a free copy before queueing on the first. */
+export const LOCAL_WAIT_MS = 30_000;
+
 /* ── the study PC: tiles, routing and search, self-hosted ─────────────── */
 
 /**

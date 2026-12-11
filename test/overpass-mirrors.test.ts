@@ -85,3 +85,14 @@ test("both boxes hold an Overpass copy: own first, then the other over the tunne
   assert.ok(bases.includes(`${OVERPASS_RELAY_PARSA}/api/interpreter`));
   assert.notEqual(OVERPASS_RELAY, OVERPASS_RELAY_PARSA);
 });
+
+test("our own Overpass counts as enough exits for a long route to be cut by its length", async () => {
+  // 11 Dec 2026: with no working public proxy the server reported 0 exits, so a
+  // 32 km route went out as ONE query and our copy timed out on it (42-79 s)
+  // where twelve 2.7 km pieces take ~2 s each. LOCAL_EXITS must let
+  // piecesForRoute reach MAX_CHUNKS.
+  const { LOCAL_EXITS } = await import("../src/lib/osm-forward.ts");
+  const { piecesForRoute, MAX_CHUNKS } = await import("../src/lib/overpass.ts");
+  assert.equal(piecesForRoute(32_500, LOCAL_EXITS), MAX_CHUNKS);
+  assert.equal(piecesForRoute(32_500, 0), 1, "the failure this guards against");
+});

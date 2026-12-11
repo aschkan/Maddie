@@ -32,12 +32,13 @@
  */
 
 import { connect } from "node:net";
+import { networkInterfaces } from "node:os";
 import { NextResponse } from "next/server";
 
 import { requestThrough } from "@/lib/proxy-chain";
 import { cacheKey, osmCache } from "@/lib/osm-cache";
 import {
-  hasResults, LOCAL_RETRY_MS, nothingWorked, PC_RETRY_MS, pcTarget, queryWithin, SERVICES, shouldRotate, upstreamUrl, type Service,
+  hasResults, LOCAL_CONCURRENCY, LOCAL_EXITS, LOCAL_RETRY_MS, LOCAL_WAIT_MS, nothingWorked, PC_RETRY_MS, pcTarget, queryWithin, SERVICES, shouldRotate, upstreamUrl, type Service,
 } from "@/lib/osm-forward";
 
 /** When the study PC last failed to answer; not asked again until this. */
@@ -50,6 +51,59 @@ let pcDownUntil = 0;
  * is there, and the next query may well succeed.
  */
 const localDownUntil = new Map<string, number>();
+
+/** Queries in flight to each local Overpass base, from this process. */
+const localInFlight = new Map<string, number>();
+
+/**
+ * This box's own tunnel address is in the list too (the same build runs on
+ * both), and asking ourselves through our own relay is a second, slower try
+ * at the copy that just failed. Skipped.
+ */
+function isSelfRelay(base: string): boolean {
+  const host = new URL(base).hostname;
+  if (host === "127.0.0.1") return false;
+  return Object.values(networkInterfaces()).some((list) => (list ?? []).some((entry) => entry.address === host));
+}
+
+/**
+ * A slot on the first copy, in list order, with fewer than LOCAL_CONCURRENCY
+ * queries running; waits for one to come free rather than piling on. That is
+ * the load sharing: a twelve-piece route sends four to this box's copy, four
+ * to the other box's, and the rest to whichever finishes first. Twelve at once
+ * on aschkan's hard disk took 59 s with four timeouts; parsa did them in 12 s.
+ * After LOCAL_WAIT_MS it takes the first copy anyway.
+ */
+async function takeLocal(candidates: string[]): Promise<string> {
+  const until = Date.now() + LOCAL_WAIT_MS;
+  for (;;) {
+    const free = candidates.find((base) => (localInFlight.get(base) ?? 0) < LOCAL_CONCURRENCY);
+    const base = free ?? (Date.now() >= until ? candidates[0] : undefined);
+    if (base !== undefined) {
+      localInFlight.set(base, (localInFlight.get(base) ?? 0) + 1);
+      return base;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+function releaseLocal(base: string): void {
+  localInFlight.set(base, Math.max(0, (localInFlight.get(base) ?? 0) - 1));
+}
+
+/**
+ * The `x-osm-exits` to report: the public pool's capacity, or LOCAL_EXITS
+ * while a copy of our own Overpass is up — it carries every piece a long route
+ * wants, and reporting the pool alone (0 with no working proxy) made the
+ * client send a 32 km route as one query our copy could not finish in time.
+ */
+function advertised(service: Service | undefined, exits: number): number {
+  const local = service?.local;
+  if (!local) return exits;
+  const now = Date.now();
+  const up = local.bases.some((base) => (localDownUntil.get(base) ?? 0) <= now);
+  return up ? Math.max(exits, LOCAL_EXITS) : exits;
+}
 
 /**
  * Can a TCP connection to this base be opened within `ms`? Asked before the
@@ -107,7 +161,7 @@ async function forward(request: Request, service: Service, name: string, parts: 
     out.set("cache-control", service.cache);
     out.set("x-osm-via", "cache");
     out.set("x-osm-attempts", "0");
-    out.set("x-osm-exits", String(pool().capacity()));
+    out.set("x-osm-exits", String(advertised(service, pool().capacity())));
     return new Response(new Uint8Array(stored.body), { status: stored.status, headers: out });
   }
 
@@ -134,14 +188,20 @@ async function forward(request: Request, service: Service, name: string, parts: 
    * aschkan's copy over the tunnel.
    */
   if (service.local && body && queryWithin(body.toString("utf8"), service.local.covers)) {
-    for (const base of service.local.bases) {
-      if ((localDownUntil.get(base) ?? 0) > Date.now()) continue;
+    const tried = new Set<string>();
+    for (;;) {
+      const now = Date.now();
+      const candidates = service.local.bases.filter((base) =>
+        !tried.has(base) && !isSelfRelay(base) && (localDownUntil.get(base) ?? 0) <= now);
+      if (candidates.length === 0) break;
+      const base = await takeLocal(candidates);
+      tried.add(base);
       const loopback = base.startsWith("http://127.0.0.1");
-      if (!loopback && !(await canConnect(base))) {
-        localDownUntil.set(base, Date.now() + LOCAL_RETRY_MS);
-        continue;
-      }
       try {
+        if (!loopback && !(await canConnect(base))) {
+          localDownUntil.set(base, Date.now() + LOCAL_RETRY_MS);
+          continue;
+        }
         const response = await fetch(base, {
           method: "POST",
           headers: { "Content-Type": contentType ?? "application/x-www-form-urlencoded" },
@@ -160,6 +220,8 @@ async function forward(request: Request, service: Service, name: string, parts: 
         // where one heavy query says nothing about the next.
         const timedOut = error instanceof Error && error.name === "TimeoutError";
         if (!(loopback && timedOut)) localDownUntil.set(base, Date.now() + LOCAL_RETRY_MS);
+      } finally {
+        releaseLocal(base);
       }
     }
   }
@@ -380,7 +442,7 @@ async function forward(request: Request, service: Service, name: string, parts: 
         headers: {
           "cache-control": "no-store",
           "x-osm-attempts": String(result.tried.length),
-          "x-osm-exits": String(proxies.capacity()),
+          "x-osm-exits": String(advertised(service, proxies.capacity())),
         },
       },
     );
@@ -416,7 +478,7 @@ function reply(
    * reply is what keeps the two ends in step without an extra request, and it
    * self-corrects as exits die and are found.
    */
-  out.set("x-osm-exits", String(exits));
+  out.set("x-osm-exits", String(advertised(service, exits)));
   return new Response(new Uint8Array(body), { status, headers: out });
 }
 
@@ -463,7 +525,7 @@ function unreachable(reasons: string[], tried: string[], exits: number, service:
       reasons: reasons.slice(0, 6),
       hint: "Check /api/osm/status. If every hop failed at CONNECT with 403, the entry proxy is refusing CONNECT to non-443 ports — that is its ACL, not the list.",
     },
-    { status: 502, headers: { "cache-control": "no-store", "x-osm-exits": String(exits) } },
+    { status: 502, headers: { "cache-control": "no-store", "x-osm-exits": String(advertised(SERVICES[service], exits)) } },
   );
 }
 
