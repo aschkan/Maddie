@@ -20,8 +20,15 @@
  * does nothing; the routes are chosen in the table ("there is when you can
  * play with interactivity"). Choosing one there centres the map on it and
  * fades the other two; choosing it again brings back all three. The only
- * things that answer a tap here are the safety reports (to read the story)
- * and, only after "Set on map" was pressed, the one tap that places an end.
+ * things that answer a tap here are the safety reports (to read the story —
+ * which also appears in "What people said"), the hearts (what the place is,
+ * 17 Dec 2026), and, only after "Set on map" was pressed, the one tap that
+ * places an end.
+ *
+ * 17 Dec 2026 (Angelos): pointing at "Lighting" or "Parks & underpasses" in
+ * the chart below draws those stretches here for as long as the pointer stays
+ * (`focus`), and moving the distance slider draws that distance as a band
+ * (`buffer`). Both start in the chart or the panel; the map stays passive.
  *
  * Layers, bottom to top (`PANES`): busy-area shading, lighting, routes, hearts,
  * safety reports. Moving along the timeline still moves the cursor here.
@@ -33,6 +40,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 import { Basemap, barIcon, BUSY_AREA_M, heartIcon, PANES, reportStyle, Resizer, ScaleBar, textIcon } from "@/components/mapBits";
+import PlaceCard from "@/components/PlaceCard";
 import ReportCard from "@/components/ReportCard";
 import { routeChipHtml } from "@/components/RouteChip";
 import { rankOf, type ImportanceKey } from "@/lib/importance";
@@ -40,7 +48,7 @@ import type { TripEnd } from "@/lib/cities";
 import { subPath } from "@/lib/evidence";
 import type { LitWay, Spot } from "@/lib/layers";
 import type { LatLng, Route } from "@/lib/osrm";
-import { CROWD, LIGHT, NIGHTLIFE, pick, PLACE, ROUTE_INK, ROUTE_UNSELECTED_OPACITY, SELECTION, TRIP, type Tone } from "@/lib/palette";
+import { CROWD, LIGHT, NIGHTLIFE, PARK, pick, PLACE, ROUTE_INK, ROUTE_UNSELECTED_OPACITY, SELECTION, TRIP, UNLIT, type Tone } from "@/lib/palette";
 import type { Report } from "@/lib/reports";
 
 interface Props {
@@ -70,6 +78,21 @@ interface Props {
   lightArea: { south: number; west: number; north: number; east: number } | null;
   /** The point being looked at, as a fraction along the selected route. */
   cursor: number | null;
+  /** A report dot was tapped: its story also goes to "What people said". */
+  onPickReport?: (report: Report) => void;
+  /**
+   * What the chart is pointing at, drawn on the map for a moment (Angelos,
+   * 17 Dec 2026 — Komoot's elevation profile): unlit / unknown-lighting
+   * stretches, park stretches and underpasses, on every route shown.
+   */
+  focus?: FocusMarks | null;
+  /** While the distance slider moves: that distance drawn as a band round each route. */
+  buffer?: number | null;
+}
+
+export interface FocusMarks {
+  lines: { path: LatLng[]; kind: "unlit" | "unknown" | "park" }[];
+  points: LatLng[];
 }
 
 /** Pixels between two routes drawn along the same street. */
@@ -179,6 +202,39 @@ function Fit({ routes, from, to, selected }: { routes: Route[]; from: TripEnd; t
   return null;
 }
 
+/** Metres per screen pixel at this zoom and latitude (Web Mercator, 256 px tiles). */
+function metresPerPixel(zoom: number, lat: number): number {
+  return (40075016.686 * Math.cos((lat * Math.PI) / 180)) / 2 ** (zoom + 8);
+}
+
+/**
+ * The report distance, drawn: a band `radius` metres either side of each route
+ * shown, only while the slider moves (Angelos, 17 Dec 2026: "a visual
+ * indication of the corresponding spatial buffer"). Blue, because blue is what
+ * you picked. A line's width is in pixels, so it is recomputed on zoom.
+ */
+function Buffer({ routes, hidden, selected, radius, tone }: {
+  routes: Route[]; hidden: boolean[]; selected: number | null; radius: number; tone: Tone;
+}) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  const lat = map.getCenter().lat;
+  const weight = Math.max(2, (2 * radius) / metresPerPixel(zoom, lat));
+  return (
+    <>
+      {routes.map((route, i) => (hidden[i] || (selected !== null && i !== selected) ? null : (
+        <Polyline
+          key={`buf-${i}-${zoom}-${radius}`}
+          positions={route.path.map((p) => [p.lat, p.lng] as [number, number])}
+          pathOptions={{ color: pick(SELECTION, tone), weight, opacity: 0.4, lineCap: "round", lineJoin: "round" }}
+          interactive={false}
+        />
+      )))}
+    </>
+  );
+}
+
 /** Where along a path to hang its label: a point a fraction of the way. */
 function along(path: LatLng[], fraction: number): LatLng {
   return path[Math.min(path.length - 1, Math.max(0, Math.round((path.length - 1) * fraction)))]!;
@@ -248,7 +304,30 @@ export default function CompareMap(props: Props) {
         />
       )}
 
+      {props.buffer != null && <Buffer routes={routes} hidden={props.hidden} selected={selected} radius={props.buffer} tone={tone} />}
+
+      {/* What the chart points at — UNDER the route lines, as a wide band, so the route stays readable. */}
+      {props.focus?.lines.map((line, k) => (
+        <Polyline
+          key={`focus-${k}`}
+          positions={line.path.map((p) => [p.lat, p.lng] as [number, number])}
+          pathOptions={{
+            // Unknown is the unlit grey, DASHED — the hatch's own grey vanishes on the grey basemap.
+            color: pick(line.kind === "park" ? PARK : UNLIT, tone),
+            weight: 14,
+            opacity: line.kind === "unknown" ? 0.55 : 0.75,
+            dashArray: line.kind === "unknown" ? "5 6" : undefined,
+            lineCap: "butt",
+          }}
+          interactive={false}
+        />
+      ))}
+
       <Routes routes={routes} hidden={props.hidden} selected={selected} tone={tone} />
+
+      {props.focus?.points.map((point, k) => (
+        <Marker key={`under-${k}`} position={[point.lat, point.lng]} icon={textIcon("<span>∩</span>", "under-mark")} interactive={false} zIndexOffset={700} />
+      ))}
 
       {routes.map((route, i) => (props.hidden[i] || (selected !== null && i !== selected) ? null : (
         <Marker
@@ -270,8 +349,11 @@ export default function CompareMap(props: Props) {
       )}
 
       {props.places.map((spot) => (
-        <Marker key={spot.id} position={[spot.point.lat, spot.point.lng]} icon={heart} bubblingMouseEvents>
+        <Marker key={spot.id} position={[spot.point.lat, spot.point.lng]} icon={heart} bubblingMouseEvents={false}>
           <Tooltip direction="top" offset={[0, -5]}>{spot.name ? `${spot.name} · ${spot.label}` : spot.label}</Tooltip>
+          <Popup closeButton={false} className="report-pop" offset={[0, -6]}>
+            <PlaceCard spot={spot} />
+          </Popup>
         </Marker>
       ))}
 
@@ -291,6 +373,7 @@ export default function CompareMap(props: Props) {
               center={[report.point.lat, report.point.lng]}
               radius={style.radius}
               pathOptions={{ ...style.pathOptions, bubblingMouseEvents: false }}
+              eventHandlers={{ click: () => props.onPickReport?.(report) }}
             >
               <Popup closeButton={false} className="report-pop" offset={[0, -4]}>
                 <ReportCard report={report} />

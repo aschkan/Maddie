@@ -76,7 +76,7 @@ short list of things that will bite you while editing.
   `ExploreBoard.tsx` (`/explore`, "Around me") — the woman's two views;
   `DashboardBoard.tsx` (`/dashboard`) — the analysts' view, behind its own
   door. `/compare` and `/area` redirect. **Read § "Two audiences" below.**
-- `src/lib/importance.ts` — how DIRECT a report's account is: five exclusive
+- `src/lib/importance.ts` — how INTENSE a report is: five exclusive
   classes in a FIXED order + a basic harassment/catcalling keyword check → the
   dot's shade, and `DEFAULT_SHOWN`. `Filters.tsx` holds the show / don't show
   checklists (report shades, the places some people find safe + the "Tell us
@@ -592,7 +592,11 @@ invents a distinction the map cannot support.
 **`docs/Maddie-Evidence-Dashboard.md` § 2 is the table** and
 `test/palette.test.ts` holds it:
 
-- **A report is a DARK GREY dot, shaded by how DIRECT the account is** — five
+- **A report is a DARK GREY dot, shaded by how INTENSE the report is** (on
+  screen since 17 Dec 2026: "Darker shades show more intense reports:
+  harassment is mentioned, or it happened to the person. This is our reading
+  of the stories, not a measure of risk." — Evanthia's own word "intensity",
+  4 Dec; "more direct" read oddly and Angelos read dark as more severe) — five
   classes of a ColorBrewer Greys ramp tinted slightly violet (never the
   basemap's neutral road grey), OPACITY falling with the class; the lightest is
   little more than an outline. **Every dot is the same size** — size + shade
@@ -613,6 +617,12 @@ invents a distinction the map cannot support.
   ("it can be very accidental"); the TABLE selects (click again = all three
   back), and "Set start/destination on map" arms exactly one tap. Selected =
   thick black outline on its row AND its timeline block; the others fade.
+  What DOES answer a tap: report dots (popup + the same story at the top of
+  "What people said") and hearts (`PlaceCard`: what the place is). What the
+  CHART drives on the map (17 Dec 2026, Angelos): pointing at the Lighting
+  track draws unlit/unknown stretches, at Parks & underpasses the parks and ∩,
+  on every route shown; moving the distance slider draws that distance as a
+  blue band. All of it starts outside the map, and goes when the pointer does.
 - **"Presented in random order" is true**: `presentationOrder` shuffles per
   trip (stable), because OSRM answers fastest-first.
 - **Plan a route fits ONE laptop screen** (1366×768 and up, no vertical

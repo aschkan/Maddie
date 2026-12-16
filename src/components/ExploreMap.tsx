@@ -25,6 +25,7 @@ import type { PlacedCrimeSummary } from "@/lib/nl-crime";
 import type { LatLng } from "@/lib/osrm";
 import { CROWD, LIGHT, NIGHTLIFE, pick, PLACE, POLICE, SELECTION, type Tone } from "@/lib/palette";
 import type { Report } from "@/lib/reports";
+import PlaceCard from "@/components/PlaceCard";
 import ReportCard from "@/components/ReportCard";
 
 interface Props {
@@ -155,8 +156,11 @@ export default function ExploreMap(props: Props) {
       ))}
 
       {props.showPlaces && layers.spots.map((spot) => (
-        <Marker key={spot.id} position={[spot.point.lat, spot.point.lng]} icon={heart}>
+        <Marker key={spot.id} position={[spot.point.lat, spot.point.lng]} icon={heart} bubblingMouseEvents={false}>
           <Tooltip direction="top" offset={[0, -6]}>{spot.name ? `${spot.name} · ${spot.label}` : spot.label}</Tooltip>
+          <Popup closeButton={false} className="report-pop" offset={[0, -6]}>
+            <PlaceCard spot={spot} />
+          </Popup>
         </Marker>
       ))}
 

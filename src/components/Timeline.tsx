@@ -10,8 +10,8 @@
  * Coordinated with the map: hovering or tapping the selected route's tracks
  * moves a cursor here AND on the map; tapping a route on the map moves it
  * here. Kept as it was — "the one that helps me the most … everyone
- * loved it" — with parks now GREEN, report dots shaded by how serious they
- * read, and a crowd track (busy streets as +, bars as small squares).
+ * loved it" — with parks now GREEN, report dots shaded by how intense the
+ * report is, and a crowd track (busy streets as +, bars as small squares).
  *
  * Progress, not metres, so the three line up; the board's footnote says the
  * distances differ. Drag across the SELECTED route's tracks to brush an
@@ -53,16 +53,23 @@ interface Props {
   onCursor: (at: number | null) => void;
   /** Reports switched off by the reader: say so, never draw an empty track. */
   reportsHidden?: boolean;
+  /**
+   * The track the pointer is on (0–4, any route), or null — the board draws
+   * the stretches of "Lighting" and "Parks & underpasses" on the map while it
+   * stays there (Angelos, 17 Dec 2026).
+   */
+  onTrack?: (track: number | null) => void;
 }
 
 const HEART = "M12 21s-6.7-4.35-9.33-8.1C.6 9.95 2.02 5.5 6.04 5.5c2.3 0 3.6 1.4 4.46 2.66.86-1.26 2.16-2.66 4.46-2.66 4.02 0 5.44 4.45 3.37 7.4C18.7 16.65 12 21 12 21z";
 
-export default function Timeline({ evidence, inks, hidden, selected, onSelect, brush, onBrush, rankOf, cursor, onCursor, reportsHidden = false }: Props) {
+export default function Timeline({ evidence, inks, hidden, selected, onSelect, brush, onBrush, rankOf, cursor, onCursor, reportsHidden = false, onTrack }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>(700);
   const hatch = useSvgId("tl-hatch");
   const narrow = width < 560;
   const nameW = narrow ? 70 : 74;
-  const trackW = narrow ? 104 : 136;
+  // Wide enough for "Reported experiences (123)" — at 136 the count ran into the plot (Evanthia, 17 Dec 2026).
+  const trackW = narrow ? 104 : 166;
   const right = 12;
   const top = 22;
   const trackH = narrow ? 18 : 15;
@@ -73,6 +80,18 @@ export default function Timeline({ evidence, inks, hidden, selected, onSelect, b
   const x = (fraction: number) => plotX + fraction * plotW;
   const height = top + evidence.length * blockH + 22;
   const drag = useRef<number | null>(null);
+  const track = useRef<number | null>(null);
+  const pointTrack = (next: number | null) => {
+    if (track.current === next) return;
+    track.current = next;
+    onTrack?.(next);
+  };
+  const trackAt = (clientY: number, svg: SVGSVGElement) => {
+    const box = svg.getBoundingClientRect();
+    const inBlock = clientY - box.top - top - blockAt(clientY, svg) * blockH - gap;
+    const t = Math.floor(inBlock / trackH);
+    return t >= 0 && t < TRACKS.length ? t : null;
+  };
 
   const fractionAt = (clientX: number, svg: SVGSVGElement) => {
     const box = svg.getBoundingClientRect();
@@ -111,6 +130,8 @@ export default function Timeline({ evidence, inks, hidden, selected, onSelect, b
         }}
         onPointerMove={(event) => {
           const svg = event.currentTarget;
+          const block = blockAt(event.clientY, svg);
+          pointTrack(block >= 0 && block < evidence.length ? trackAt(event.clientY, svg) : null);
           if (drag.current === null) {
             // Hover along the selected route: the map's cursor follows.
             const box = svg.getBoundingClientRect();
@@ -127,6 +148,7 @@ export default function Timeline({ evidence, inks, hidden, selected, onSelect, b
           }
           drag.current = null;
         }}
+        onPointerLeave={() => pointTrack(null)}
         role="img"
         aria-label="Factors along each route, by progress"
       >
@@ -158,7 +180,7 @@ export default function Timeline({ evidence, inks, hidden, selected, onSelect, b
                   y={yTrack(t) + trackH / 2 + 4}
                   className={`track-label${t === 2 && reportsHidden ? " struck" : ""}`}
                 >
-                  {narrow && t === 4 ? "Parks & ∩" : track}
+                  {narrow && t === 4 ? "Parks & ∩" : narrow && t === 2 ? "Reports" : track}
                   {t === 2 && ev && !reportsHidden && <tspan className="track-count"> ({ev.reports.length})</tspan>}
                 </text>
               ))}

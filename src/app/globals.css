@@ -946,3 +946,44 @@ svg .cursor-dot { fill: var(--trip); }
 .map-place { gap: 4px; padding: 3px 4px; font-size: 12px; top: auto; bottom: 26px; }
 .map-place button { min-height: 26px; min-width: 0; font-size: 12px; opacity: 1; font-weight: 600; }
 .map-place button[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--band); }
+
+/* ── 17 Dec 2026: Evanthia's polish list + Angelos's chart→map links ─────── */
+
+/* Every key row lines up: box, an 18px mark column, then the words — the
+   bar cross used to be pushed to the middle by `margin-left: auto`. */
+.side-panel .check > .busy-swatch, .side-panel .check > .bar-mark { margin-left: 0; }
+.side-panel .legend-row > .sw, .side-panel .legend-row > .arch, .side-panel .legend-row > .bar-mark,
+.side-panel .legend-row > .busy-swatch, .side-panel .legend-row > .area-swatch, .side-panel .legend-row > .sel-swatch {
+  width: 18px; flex: none; text-align: center; align-self: center;
+}
+.side-panel .legend-row > .cursor-swatch { margin: 0 3px; }
+.side-panel .legend-row > span:not([class]) { flex: 1; min-width: 0; }
+/* No single word alone on a last line ("map", "gather", "map"). */
+.side-panel p, .side-panel small, .side-panel .legend-row, .board-note, .info-pop p { text-wrap: pretty; }
+
+.help-btn {
+  display: inline-flex; width: 18px; height: 18px; min-height: 0; min-width: 0; margin: 0 0 0 4px; padding: 0;
+  vertical-align: middle; border: 0; background: none; color: var(--ink-3); cursor: pointer;
+}
+.help-btn[aria-expanded="true"] { color: var(--selection); }
+
+/* The experience tapped on the map, at the top of "What people said". */
+.interval .picked { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.interval .picked h2 { justify-content: space-between; }
+.interval .picked .close { display: inline-flex; min-height: 0; padding: 2px; }
+.report-card .no-story { font-style: italic; }
+.place-card i { font-style: normal; font-family: ui-monospace, monospace; font-size: 12px; }
+
+/* An underpass, while the chart points at "Parks & underpasses". */
+.under-mark { background: none; border: 0; }
+.under-mark span {
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%; background: var(--card); border: 1.5px solid var(--ink); color: var(--ink); font-weight: 800; font-size: 12px; line-height: 1;
+}
+
+@media (min-width: 1180px) {
+  /* The header sentence in two lines at most — it has the whole width beside the title. */
+  .compare .board-note { max-width: none; }
+}
+/* Short notes: balanced lines, which never leave one word alone ("pretty" still did for "map."). */
+.side-panel .legend-note, .side-panel .side-hint, .info-pop p { text-wrap: balance; }

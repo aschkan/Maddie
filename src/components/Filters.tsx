@@ -106,7 +106,8 @@ export function PlaceChecklist() {
   return (
     <div className="place-check">
       <button type="button" className="section-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{changed ? `${placeKinds.length} of ${PLACE_KINDS.length} kinds shown` : "Customize safe place types"}</span>
+        {/* 17 Dec 2026 (Evanthia): "6 of 9 kinds shown" was confusing. */}
+        <span>{changed ? `Showing ${placeKinds.length} of ${PLACE_KINDS.length} types of place · change` : "Choose which types of place to show"}</span>
       </button>
       {open && (
         <div className="place-pop">

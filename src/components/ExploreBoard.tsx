@@ -315,7 +315,7 @@ function ExploreFor({ city }: { city: City }) {
 
           <section>
             <h2>Which reported safety experiences the map shows</h2>
-            <p className="note">Darker shade = a more direct account (it happened, and to whom) — not a judgement of how serious it was.</p>
+            <p className="note">Darker shades show more intense reports: harassment is mentioned, or it happened to the person. This is our reading of the stories, not a measure of risk.</p>
             <ReportKinds counts={kindCounts} disabled={!community} />
           </section>
 
@@ -389,7 +389,7 @@ function ExploreFor({ city }: { city: City }) {
           <div className="card-head">
             <h2>{city.name} — reported safety experiences</h2>
             <Key items={[
-              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Reported safety experience (darker = more direct account)" },
+              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Reported safety experience (darker = more intense report)" },
               { swatch: <span className="heart" aria-hidden>♥</span>, label: "A place some people find safe" },
               { swatch: <i className="sw sw-area" aria-hidden />, label: districts.length ? selectionLabel : "Tap a neighbourhood" },
             ]} />

@@ -266,3 +266,40 @@ The biggest change is the layout: **Plan a route fits one laptop screen** (check
 - Side panel sections: *Distance from route*, *Street lighting* (with / without / unknown, and the dashed outline), *Potential crowds*, *Parks and underpasses*, *Routes* with *Travel time* ("Fade routes that take more than N minutes longer than the fastest route").
 - **Selected route outline: dark grey (`--ink-2`), rounded (10 px), with room on the left** — in the table, the timeline and the legend swatch. Column titles, cell numbers and the timeline's count are not bold.
 - Timeline hint: "Click and drag across the selected route in the chart to explore a specific part of your journey."
+
+## 11. Feedback of 12–17 Dec 2026 — Evanthia (email) and Angelos (email)
+
+Angelos is the first reader who had not seen the prototype in a while; Evanthia asked (4 Dec) that he "tell you what he thinks those things mean". His reading of the marks is therefore a FINDING, and his larger suggestions were weighed against every earlier decision. Full reasoning: the supervisor-feedback PDF sent with this version.
+
+**Evanthia's list, done:**
+
+- Header sentence in at most two lines (the note now takes the whole width beside the title on a laptop).
+- Side-panel rows aligned: checkbox, an 18 px mark column, then the words (the bars' cross was pushed to the middle; the ∩ had no column).
+- "Reported experiences (n)" no longer runs into the timeline (label column 136 → 166 px; "Reports (n)" on a narrow screen).
+- "Select below the categories you want to explore" before the checklist; "Click a dot on the map to read the experience shared about that location." after it.
+- "6 of 9 kinds shown" → "Showing 6 of 9 types of place · change" ("Choose which types of place to show" before any change).
+- No single word alone on a last line: `text-wrap: balance` on the panel's notes, and shorter notes.
+- **A heart answers a tap** (`PlaceCard`): the place's name and kind, opening hours as mapped, and why it is there — "some people feel safer near this kind of place".
+- **A report dot's story**: about three in four respondents wrote no story, and the popup showed nothing in its place, which read as the story missing. It now says so. The tapped dot also appears at the top of *What people said* ("The experience you clicked"), synchronised with the map.
+
+**The shade wording (both):** the shades were Evanthia's request (4 Nov: "the intensity of the colour to signify something is going on"); on 4 Dec she asked only that it not be called "serious" — "say the shade indicates intensity of the report". "More direct experiences, not greater severity or risk" overcorrected, and Angelos read dark as more severe. Now, on both boards: *"Darker shades show more intense reports: harassment is mentioned, or it happened to the person. This is our reading of the stories, not a measure of risk."* The shades themselves are unchanged.
+
+**Angelos's suggestions, done:**
+
+- **Chart → map** (Komoot's elevation profile): pointing at the *Lighting* track draws the unlit (solid dark) and unknown (dashed) stretches on the map; *Parks & underpasses* draws the park stretches green and each underpass as ∩ — on every route shown, or only the selected one. It goes when the pointer leaves. The map stays passive: nothing here starts on the map.
+- **The distance, shown**: while the slider moves, a blue band of that width surrounds each route.
+- **ⓘ beside the two settings** (distance, travel time) saying what they change — instead of more permanent text, so the page still fits one screen.
+- **Around me** uses the same shade wording and the same heart popup.
+
+**Angelos's suggestions, not done — and why:**
+
+| Suggestion | Why not now |
+|---|---|
+| NS-style people icons for crowd levels | No crowd-level data (OSM records no footfall), and Evanthia (4 Dec): an area must not be shown with an icon. |
+| Another symbol for the heart | The hearts' wording was the most carefully agreed part (4 Dec). Kept; "what does the heart mean to you?" goes into the evaluation. |
+| Selecting several segments at once | Single selection with "click again for all three" was agreed on 4 Dec to keep comparing simple; Angelos himself hedged it. Future work. |
+| Citymapper-style route names | "Presented in random order … none is labelled better or worse." The neutral per-route facts are already the table. |
+| Neighbourhood comparison, relative %, focus+context on Around me | Around me and the dashboard get "only the basics" (§ 8). Future work. |
+
+**For the thesis:** Angelos's legend-free reading (dark = severe, heart = favourite) is the first interpretation test of the encodings; the same test with participants is proposed as part of the evaluation.
+

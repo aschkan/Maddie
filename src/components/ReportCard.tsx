@@ -33,11 +33,15 @@ export default function ReportCard({ report }: { report: Report }) {
           </ul>
         </span>
       )}
-      {report.note && (
+      {report.note ? (
         <>
           <Story text={report.note} />
           {mentionsHarassment(report.note) && <span className="muted">The story mentions harassment or catcalling (keyword check).</span>}
         </>
+      ) : (
+        // 17 Dec 2026 (Evanthia): a popup with no story read as the story
+        // missing. About three in four respondents wrote none — say so.
+        <span className="muted no-story">This person did not write a story, only answered the questions above.</span>
       )}
       <span className="muted">
         {SOURCE_LABEL[report.source]} · reported {report.atUntil ? "between " + DATE.format(new Date(report.at)) + " and " + DATE.format(new Date(report.atUntil)) : DATE.format(new Date(report.at))}

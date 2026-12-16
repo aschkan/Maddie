@@ -36,7 +36,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { Bike, CalendarDays, Car, ChevronDown, Clock, ExternalLink, Footprints, MapPin } from "lucide-react";
+import { Bike, CalendarDays, Car, ChevronDown, Clock, ExternalLink, Footprints, Info, MapPin, X } from "lucide-react";
 
 import { SOURCE_LABEL, type Report } from "@/lib/reports";
 import BoardHeader, { Sources } from "@/components/BoardHeader";
@@ -44,6 +44,7 @@ import { FactorBars, Swatch, type FactorColumn } from "@/components/charts";
 import { useEvidence } from "@/components/EvidenceProvider";
 import { DataNote, PlaceChecklist, ReportIcons, ReportKinds } from "@/components/Filters";
 import PlaceField from "@/components/PlaceField";
+import ReportCard from "@/components/ReportCard";
 import RouteChip from "@/components/RouteChip";
 import Story from "@/components/Story";
 import Timeline from "@/components/Timeline";
@@ -56,6 +57,7 @@ import {
   summariseInterval, withinBudget, type RouteEvidence,
 } from "@/lib/evidence";
 import { boundsAround, distanceM } from "@/lib/geo";
+import type { FocusMarks } from "@/components/CompareMap";
 import { googleMapsLink } from "@/lib/handoff";
 import { classOf, rankOf, type ImportanceKey } from "@/lib/importance";
 import { EMPTY_LAYERS } from "@/lib/layers";
@@ -105,6 +107,14 @@ function CompareFor({ city }: { city: City }) {
   const [showBusy, setShowBusy] = useState(true);
   const [showBars, setShowBars] = useState(false);
   const [radius, setRadius] = useState(REPORT_RADIUS_M);
+  /** The report dot last tapped on the map — its story is shown in "What people said" too. */
+  const [picked, setPicked] = useState<Report | null>(null);
+  /** The timeline track the pointer is on: Lighting (0) and Parks (4) are drawn on the map. */
+  const [track, setTrack] = useState<number | null>(null);
+  /** The distance slider is being moved: show that distance as a band on the map. */
+  const [sliding, setSliding] = useState(false);
+  /** Which ⓘ in the side panel is open. */
+  const [help, setHelp] = useState<"distance" | "time" | null>(null);
 
   /** "Set on map", then ONE tap: that end moves, and the map goes passive again. */
   function place(letter: "A" | "B", point: LatLng) {
@@ -116,6 +126,7 @@ function CompareFor({ city }: { city: City }) {
   }
 
   function reset() {
+    setPicked(null);
     setSelected(null);
     setCursor(null);
     setBrush(null);
@@ -247,6 +258,32 @@ function CompareFor({ city }: { city: City }) {
     [chosenRoute, brush],
   );
 
+  // Angelos, 17 Dec 2026: point at a chart row, see where it is on the map —
+  // on EVERY route shown (or only the selected one), so they can be compared.
+  const focus = useMemo<FocusMarks | null>(() => {
+    if (track !== 0 && track !== 4) return null;
+    const marks: FocusMarks = { lines: [], points: [] };
+    routes.forEach((route, i) => {
+      const e = evidence[i];
+      if (!e || hidden[i] || (chosen !== null && i !== chosen)) return;
+      if (track === 0) {
+        for (const run of e.lighting) {
+          if (run.value === "yes") continue;
+          marks.lines.push({ path: subPath(route.path, run.from, run.to), kind: run.value === "no" ? "unlit" : "unknown" });
+        }
+      } else {
+        for (const run of e.parks) marks.lines.push({ path: subPath(route.path, run.from, run.to), kind: "park" });
+        for (const mark of e.underpasses) {
+          const part = subPath(route.path, 0, Math.max(0.0001, mark.at));
+          const at = part[part.length - 1];
+          if (at) marks.points.push(at);
+        }
+      }
+    });
+    return marks;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hidden.join() stands for `hidden`
+  }, [track, routes, evidence, chosen, hidden.join()]);
+
   const inks = routes.map((_, i) => pick(ROUTE_INK[i] ?? ROUTE_INK[2]!, ev.tone));
   const onMap = <T extends { item: { id: string } }>(of: (e: RouteEvidence) => readonly T[]) => {
     const ids = new Set<string>();
@@ -314,9 +351,17 @@ function CompareFor({ city }: { city: City }) {
         <section className="side-sec">
           <h2 className="side-title">Reported safety experiences <ReportIcons /></h2>
           <DataNote />
-          <p className="side-hint">Darker shades indicate more direct experiences, not greater severity or risk. Select the categories you want to explore. Click a dot on the map to read the experience shared about that location.</p>
+          {/* 17 Dec 2026: "intensity" is Evanthia's own word (4 Dec); "more direct" read oddly, and Angelos read dark as more severe. */}
+          <p className="side-hint">Darker shades show more intense reports: harassment is mentioned, or it happened to the person. This is our reading of the stories, not a measure of risk. Select below the categories you want to explore.</p>
           <ReportKinds counts={kindCounts} />
-          <h3 className="side-sub">Distance from route</h3>
+          <p className="side-hint">Click a dot on the map to read the experience shared about that location.</p>
+          <h3 className="side-sub">Distance from route <HelpButton open={help === "distance"} label="distance from route" onClick={() => setHelp(help === "distance" ? null : "distance")} /></h3>
+          {help === "distance" && (
+            <div className="info-pop">
+              <p>Only experiences reported within this distance of a route are counted in the table and the chart, and drawn on the map. The default is {REPORT_RADIUS_M} m; a wider distance also takes in the surrounding streets.</p>
+              <p>While you move the slider, a blue band on the map shows the distance.</p>
+            </div>
+          )}
           <label className="slider compact-slider">
             <span>Include experiences within</span>
             <b>{radius} m</b>
@@ -326,11 +371,14 @@ function CompareFor({ city }: { city: City }) {
               max={REPORT_RADIUS_RANGE[1]}
               step={25}
               value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
+              onChange={(e) => { setRadius(Number(e.target.value)); setSliding(true); }}
+              onPointerDown={() => setSliding(true)}
+              onPointerUp={() => setSliding(false)}
+              onFocus={() => setSliding(true)}
+              onBlur={() => setSliding(false)}
               aria-label="How far from a route a reported safety experience is still included"
             />
           </label>
-          <small className="legend-note">Adjust the distance within which reported experiences are included in the route comparison. The default is {REPORT_RADIUS_M} m. Increasing this distance includes experiences reported in the surrounding streets.</small>
         </section>
 
         <section className="side-sec">
@@ -344,28 +392,28 @@ function CompareFor({ city }: { city: City }) {
           <span className="legend-row"><i className="sw sw-line" style={{ background: "var(--lit)" }} /> Streets with lighting</span>
           <span className="legend-row"><Swatch colour="var(--unlit)" /> Streets without lighting</span>
           <span className="legend-row"><Swatch colour="" hatch /> Streets with unknown lighting conditions</span>
-          <span className="legend-row"><span className="area-swatch" aria-hidden /> Dashed outline: area where street lighting is displayed on the map.</span>
-          <small className="legend-note">Streets without lighting or with unknown lighting conditions are explicitly shown only in the route comparison chart, not on the map.</small>
+          <span className="legend-row"><span className="area-swatch" aria-hidden /> <span>Dashed outline: where lighting is drawn on the map</span></span>
+          <small className="legend-note">Unlit and unknown streets are in the chart below. Point at &ldquo;Lighting&rdquo; there to see them on the map.</small>
         </section>
 
         <section className="side-sec">
           <h2 className="side-title">Potential crowds</h2>
           <label className="check legend-row">
             <input type="checkbox" checked={showBusy} onChange={() => setShowBusy(!showBusy)} />
-            <span className="busy-swatch" aria-hidden /> Pedestrian streets and public squares
+            <span className="busy-swatch" aria-hidden /> <span>Pedestrian streets and public squares</span>
           </label>
           <label className="check legend-row">
             <input type="checkbox" checked={showBars} onChange={() => setShowBars(!showBars)} />
-            <span className="bar-mark" aria-hidden>+</span> Bars, pubs and cafés
+            <span className="bar-mark" aria-hidden>+</span> <span>Bars, pubs and cafés</span>
           </label>
-          <small className="legend-note">These are places where people are likely to gather.</small>
+          <small className="legend-note">Places where people are likely to gather.</small>
         </section>
 
         <section className="side-sec">
           <h2 className="side-title">Parks and underpasses</h2>
-          <span className="legend-row"><Swatch colour="var(--park)" /> Route sections passing through parks</span>
-          <span className="legend-row"><span className="arch" aria-hidden>∩</span> Route sections passing through underpasses</span>
-          <small className="legend-note">These features are explicitly indicated only in the route comparison chart, not on the map.</small>
+          <span className="legend-row"><Swatch colour="var(--park)" /> <span>Route sections through parks</span></span>
+          <span className="legend-row"><span className="arch" aria-hidden>∩</span> <span>Route sections through underpasses</span></span>
+          <small className="legend-note">Shown in the chart below. Point at &ldquo;Parks &amp; underpasses&rdquo; there to see them on the map.</small>
         </section>
 
         <section className="side-sec">
@@ -374,7 +422,12 @@ function CompareFor({ city }: { city: City }) {
           <small className="legend-note">Three alternative routes from your starting point to your destination, presented in random order. You decide which route best suits your preferences.</small>
           <span className="legend-row"><span className="sel-swatch" aria-hidden /> Selected route. Click its row again to display all three routes.</span>
           <span className="legend-row"><span className="cursor-swatch" aria-hidden /> Point along the selected route.</span>
-          <h3 className="side-sub">Travel time</h3>
+          <h3 className="side-sub">Travel time <HelpButton open={help === "time"} label="travel time" onClick={() => setHelp(help === "time" ? null : "time")} /></h3>
+          {help === "time" && (
+            <div className="info-pop">
+              <p>A route that takes more than this many minutes longer than the fastest one is faded in the table, the chart and the map. Nothing is removed and no route is scored.</p>
+            </div>
+          )}
           <label className="slider compact-slider">
             <span>Fade routes that take more than</span>
             <b>{extra} min</b>
@@ -444,6 +497,9 @@ function CompareFor({ city }: { city: City }) {
                 onPlace={place}
                 lightArea={lightArea}
                 cursor={cursor}
+                onPickReport={setPicked}
+                focus={focus}
+                buffer={sliding ? radius : null}
               />
               <div className="map-place" role="group" aria-label="Set an end on the map">
                 <MapPin size={13} aria-hidden />
@@ -509,16 +565,27 @@ function CompareFor({ city }: { city: City }) {
                 cursor={cursor}
                 onCursor={setCursor}
                 reportsHidden={reportsOff}
+                onTrack={setTrack}
               />
             )}
           </section>
 
           {/* ── what people said along the chosen route ─────────────────── */}
           <section className="card interval">
+            {/* Evanthia, 17 Dec 2026: a dot tapped on the map shows its story HERE too. */}
+            {picked && (
+              <div className="picked">
+                <h2>
+                  The experience you clicked
+                  <button type="button" className="link close" onClick={() => setPicked(null)} aria-label="Close the experience you clicked"><X size={14} aria-hidden /></button>
+                </h2>
+                <ReportCard report={picked} />
+              </div>
+            )}
             {chosen === null || !summary ? (
               <>
                 <h2>What people said</h2>
-                <p className="note">Click a route in the table to centre the map on it and read the stories people left along it.</p>
+                <p className="note">Click a route in the table to centre the map on it and read the stories people left along it, or click a dot on the map to read that one.</p>
               </>
             ) : (
               <>
@@ -553,5 +620,14 @@ function CompareFor({ city }: { city: City }) {
         </div>
       </div>
     </main>
+  );
+}
+
+/** A small ⓘ beside a setting: what it does, opened on demand (Angelos, 17 Dec 2026). */
+function HelpButton({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="info help-btn" aria-expanded={open} aria-label={`What ${label} means`} onClick={onClick}>
+      <Info size={13} aria-hidden />
+    </button>
   );
 }
