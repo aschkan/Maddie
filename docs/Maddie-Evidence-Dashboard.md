@@ -282,7 +282,7 @@ Angelos is the first reader who had not seen the prototype in a while; Evanthia 
 - **A heart answers a tap** (`PlaceCard`): the place's name and kind, opening hours as mapped, and why it is there — "some people feel safer near this kind of place".
 - **A report dot's story**: about three in four respondents wrote no story, and the popup showed nothing in its place, which read as the story missing. It now says so. The tapped dot also appears at the top of *What people said* ("The experience you clicked"), synchronised with the map.
 
-**The shade wording (both):** the shades were Evanthia's request (4 Nov: "the intensity of the colour to signify something is going on"); on 4 Dec she asked only that it not be called "serious" — "say the shade indicates intensity of the report". "More direct experiences, not greater severity or risk" overcorrected, and Angelos read dark as more severe. Now, on both boards: *"Darker shades show more intense reports: harassment is mentioned, or it happened to the person. This is our reading of the stories, not a measure of risk."* The shades themselves are unchanged.
+**The shade wording (both):** superseded the same day — see § 12.
 
 **Angelos's suggestions, done:**
 
@@ -303,3 +303,26 @@ Angelos is the first reader who had not seen the prototype in a while; Evanthia 
 
 **For the thesis:** Angelos's legend-free reading (dark = severe, heart = favourite) is the first interpretation test of the encodings; the same test with participants is proposed as part of the evaluation.
 
+## 12. One combined version, checked against the LAST emails of both (17 Dec 2026, later)
+
+Both email threads were re-read in full, oldest to newest, and every request was checked against the live code. The approach: ONE prototype. Evanthia's decisions (four meetings and her emails) are the base; Angelos's suggestions go in wherever they do not undo one of them; where the two genuinely disagree, the disagreement becomes an evaluation question instead of a wording contest.
+
+**The one real conflict — what the shade of a dot means.**
+
+- Evanthia, email of 11 Dec, her own proposed text: *"Darker shades indicate more direct experiences, not greater severity or risk."* On 12 Dec she commented on that paragraph (placement only), not on the wording.
+- Angelos, 13 Dec: he would "intuitively associate darker shades … with greater severity rather than the directness of an experience", and suggested investigating how users read the marks without the legend. He did not ask for a rewording.
+- § 11's "more intense reports" replaced Evanthia's latest written wording and moved TOWARDS the severity reading. Reverted. On both boards now: *"Darker shades show more direct experiences: harassment is mentioned, or it happened to the person. They do not show greater severity or risk."* Her meaning, with "direct" defined. Angelos's reading goes into the evaluation: participants are asked what each mark means before they see the legend.
+
+**Evanthia's 11 Dec text, restored where it had drifted** (shortened earlier only to avoid one-word last lines, which `text-wrap: balance` now handles): "Dashed outline: area where street lighting is displayed on the map."; "These are places where people are likely to gather."; "Route sections passing through parks / underpasses"; "Customize place types" (her "Customize safe place types" without "safe" — the word rule allows it only in "places some people find safe"; it also replaces the "6 of 9" counter she found confusing). The two "not on the map" notes now say the truth since the chart → map highlight: *shown in the route comparison chart; point at "Lighting" / "Parks & underpasses" there to see them on the map.*
+
+**"Reports" → "experiences" in the other views** (Evanthia, 11 Dec: "also better change reports to experiences in the other charts"): Around me — "Experiences people shared near you", "Reasons given", "When experiences were shared", "Share an experience", "Pointer survey + community contributions"; the dashboard titles and notes likewise; the story card says "shared <date>".
+
+**Angelos, further:**
+
+- **Focus + context on Around me.** With a neighbourhood picked, *Reasons given* draws all of the city as a thin grey bar under each bar and *When experiences were shared* draws the city's month in grey behind the selection, on the same scale, with a key "Grey: all of Utrecht, for comparison".
+- **One vocabulary across pages.** Around me's map key drew busy streets as "+", which means bars everywhere else; now the teal area for pedestrian streets and squares and "+" for bars, in Plan a route's words. "Streets with lighting" likewise.
+- **Dashboard: neighbourhoods side by side, percentages beside counts.** A table (not another chart): per neighbourhood the count with its share of the city, per km of road, % mostly after dark, % with a story, % of streets lit, places. Tap a row to focus the page. Scrolls inside its card on a phone.
+
+**Polish found on the way:** the routes table cut off its last column ("Parks & underpasses") at 1366 and 1440 px. Column minimums are now each header's longest word (`minColumn` in `charts.tsx`); all nine fit at 1366, 1440 and 1920 with no header overflowing.
+
+**Still not done, by decision (unchanged from § 11):** NS-style crowd icons (no crowd-level data; an area is not an icon, 4 Dec), another heart symbol (evaluation question), several segments selected at once (one route at a time, 4 Dec), Citymapper-style route labels (random order, none labelled better).

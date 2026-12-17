@@ -176,6 +176,7 @@ function ExploreFor({ city }: { city: City }) {
   /* ── when reports were made: small bars ─────────────────────────────── */
   const monthList = useMemo(() => monthKeys(dates.from, dates.to), [dates.from, dates.to]);
   const forMonths = shown.filter((report) => inSelection(report) && inFocus(report));
+  const monthContext = shown.filter(inFocus);
   const monthBins = monthList.map((key) => {
     const inIt = forMonths.filter((report) => exactDay(report) && day(report.at).slice(0, 7) === key);
     return {
@@ -183,6 +184,7 @@ function ExploreFor({ city }: { city: City }) {
       label: monthLabel(key, true),
       short: monthLabel(key),
       value: inIt.length,
+      context: monthContext.filter((report) => exactDay(report) && day(report.at).slice(0, 7) === key).length,
       detail: REPORT_TYPES.map((type) => {
         const n = inIt.filter((report) => reportType(report.category) === type.id).length;
         return n ? <span key={type.id}>{type.short}: {n}</span> : null;
@@ -264,7 +266,7 @@ function ExploreFor({ city }: { city: City }) {
     <main className="board explore">
       <BoardHeader
         title="Around me"
-        note={<>What people have reported near you, and what is there. Tap a neighbourhood, a bar or a month to filter everything.</>}
+        note={<>Experiences people shared near you, and what is there. Tap a neighbourhood, a bar or a month to filter everything.</>}
       />
 
       <div className="explore-grid">
@@ -292,7 +294,7 @@ function ExploreFor({ city }: { city: City }) {
             <h2>What to show</h2>
             <label className="check">
               <input type="checkbox" checked={community} onChange={() => setCommunity(!community)} />
-              <span>Reported safety experiences <ReportIcons /><small>Pointer survey + community reports</small></span>
+              <span>Reported safety experiences <ReportIcons /><small>Pointer survey + community contributions</small></span>
             </label>
             <DataNote />
             <label className="check">
@@ -315,12 +317,12 @@ function ExploreFor({ city }: { city: City }) {
 
           <section>
             <h2>Which reported safety experiences the map shows</h2>
-            <p className="note">Darker shades show more intense reports: harassment is mentioned, or it happened to the person. This is our reading of the stories, not a measure of risk.</p>
+            <p className="note">Darker shades show more direct experiences: harassment is mentioned, or it happened to the person. They do not show greater severity or risk.</p>
             <ReportKinds counts={kindCounts} disabled={!community} />
           </section>
 
           <section>
-            <h2>Why it was reported</h2>
+            <h2>Reasons given</h2>
             {REPORT_TYPES.map((type) => (
               <label key={type.id} className="check">
                 <input type="checkbox" checked={types.includes(type.id)} onChange={() => setTypes(toggle(types, type.id))} />
@@ -359,7 +361,7 @@ function ExploreFor({ city }: { city: City }) {
             <h2>On the map</h2>
             <label className="check">
               <input type="checkbox" checked={showLighting} onChange={() => setShowLighting(!showLighting)} />
-              <span>Lit — street lighting is mapped</span>
+              <span>Streets with lighting</span>
               <Swatch colour="var(--lit)" round />
             </label>
             <label className="check">
@@ -371,12 +373,12 @@ function ExploreFor({ city }: { city: City }) {
             <h3>Crowd</h3>
             <label className="check">
               <input type="checkbox" checked={showCrowd} onChange={() => setShowCrowd(!showCrowd)} />
-              <span>Busy streets &amp; squares<small>Shaded area — pedestrian streets, people likely about</small></span>
+              <span>Pedestrian streets and public squares<small>Shaded area: places where people are likely to gather</small></span>
               <span className="busy-swatch" aria-hidden />
             </label>
             <label className="check">
               <input type="checkbox" checked={showBars} onChange={() => setShowBars(!showBars)} />
-              <span>Bars, pubs &amp; cafés<small>A crowd too — but not every crowd feels the same</small></span>
+              <span>Bars, pubs and cafés<small>A crowd too, but not every crowd feels the same</small></span>
               <span className="bar-mark" aria-hidden>+</span>
             </label>
             {!city.scenario && (showPlaces || showLighting || showCrowd || showBars) && live.error && <p className="note warn">{live.error}</p>}
@@ -389,12 +391,12 @@ function ExploreFor({ city }: { city: City }) {
           <div className="card-head">
             <h2>{city.name} — reported safety experiences</h2>
             <Key items={[
-              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Reported safety experience (darker = more intense report)" },
+              { swatch: <span className="rank-ramp" aria-hidden>{[0, 2, 4].map((r) => <RankDot key={r} rank={r} />)}</span>, label: "Reported safety experience (darker = more direct experience)" },
               { swatch: <span className="heart" aria-hidden>♥</span>, label: "A place some people find safe" },
               { swatch: <i className="sw sw-area" aria-hidden />, label: districts.length ? selectionLabel : "Tap a neighbourhood" },
             ]} />
             <button type="button" className={`btn-small${adding ? " on" : ""}`} onClick={() => { setAdding(!adding); setDraft(null); }}>
-              {adding ? <><X size={14} /> Cancel</> : <><Plus size={14} /> Report a place</>}
+              {adding ? <><X size={14} /> Cancel</> : <><Plus size={14} /> Share an experience</>}
             </button>
           </div>
           <div className="map-wrap">
@@ -422,7 +424,7 @@ function ExploreFor({ city }: { city: City }) {
             {adding && !draft && <p className="map-banner">Tap the place on the map.</p>}
             {draft && (
               <form className="draft" onSubmit={(event) => { event.preventDefault(); saveDraft(); }}>
-                <b>Report this place</b>
+                <b>Share an experience here</b>
                 <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as ReportType })} aria-label="Why">
                   {REPORT_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
                 </select>
@@ -436,15 +438,15 @@ function ExploreFor({ city }: { city: City }) {
                 </p>
                 <div className="row">
                   <button type="button" className="btn-ghost" onClick={() => setDraft(null)}>Cancel</button>
-                  <button type="submit" className="btn">Save report</button>
+                  <button type="submit" className="btn">Save</button>
                 </div>
               </form>
             )}
             <div className="map-key">
-              <span>Tap a dot to read what the respondent said.</span>
+              <span>Click a dot on the map to read the experience shared about that location.</span>
               {official && <span><i className="sw sw-dashed" aria-hidden /> Official crime: neighbourhood figures</span>}
-              {showCrowd && <span><span className="crowd-mark">+</span> Busy street</span>}
-              {showBars && <span><span className="bar-mark" /> Bar or café</span>}
+              {showCrowd && <span><span className="busy-swatch" aria-hidden /> Pedestrian streets and public squares</span>}
+              {showBars && <span><span className="bar-mark" aria-hidden>+</span> Bars, pubs and cafés</span>}
             </div>
           </div>
         </section>
@@ -452,7 +454,7 @@ function ExploreFor({ city }: { city: City }) {
         {/* ── why: one stacked bar, three modes ───────────────────────── */}
         <section className="card types-card">
           <div className="card-head">
-            <h2>Why it was reported</h2>
+            <h2>Reasons given</h2>
             {focus && <button type="button" className="link" onClick={() => setFocus(null)}>Clear</button>}
           </div>
           <div className="segmented" role="group" aria-label="Split the bars">
@@ -471,7 +473,10 @@ function ExploreFor({ city }: { city: City }) {
             axisLabel="Reported safety experiences"
             total={reasonTotal}
             selectionLabel={selectionLabel}
+            showContext={districts.length > 0}
+            contextLabel={`All of ${city.name}`}
           />
+          {districts.length > 0 && <Key items={[{ swatch: <Swatch colour="var(--context)" />, label: `Grey: all of ${city.name}, for comparison` }]} />}
           {split !== "none" && (
             <Key items={series.filter((s) => reasonRows.some((row) => (row.parts[series.indexOf(s)] ?? 0) > 0)).map((s) => ({ swatch: <Swatch colour={s.colour} />, label: s.label }))} />
           )}
@@ -515,14 +520,15 @@ function ExploreFor({ city }: { city: City }) {
           {/* ── when reports were made ───────────────────────────────────── */}
           <section className="card">
             <div className="card-head">
-              <h2>When places were reported</h2>
+              <h2>When experiences were shared</h2>
               {month && <button type="button" className="link" onClick={() => setMonth(null)}>Clear</button>}
             </div>
             <p className="card-sub">
-              Reports per month — when the survey was filled in, not when anything happened. Tap a month to filter.
-              {undated > 0 && <> {undated.toLocaleString("en-GB")} reported during a window with no day are not drawn.</>}
+              Experiences per month — when the survey was filled in, not when anything happened. Tap a month to filter.
+              {undated > 0 && <> {undated.toLocaleString("en-GB")} shared during a window with no day are not drawn.</>}
             </p>
-            <MonthBars bins={monthBins} focus={month} onPick={(id) => setMonth((current) => (current === id ? null : id))} yLabel="Reported safety experiences" />
+            <MonthBars bins={monthBins} focus={month} onPick={(id) => setMonth((current) => (current === id ? null : id))} yLabel="Reported safety experiences" contextLabel={districts.length > 0 ? `All of ${city.name}` : undefined} />
+            {districts.length > 0 && <Key items={[{ swatch: <Swatch colour="var(--context)" />, label: `Grey: all of ${city.name}, for comparison` }]} />}
           </section>
 
           {/* ── how people adapt ─────────────────────────────────────────── */}

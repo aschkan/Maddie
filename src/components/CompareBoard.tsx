@@ -351,8 +351,8 @@ function CompareFor({ city }: { city: City }) {
         <section className="side-sec">
           <h2 className="side-title">Reported safety experiences <ReportIcons /></h2>
           <DataNote />
-          {/* 17 Dec 2026: "intensity" is Evanthia's own word (4 Dec); "more direct" read oddly, and Angelos read dark as more severe. */}
-          <p className="side-hint">Darker shades show more intense reports: harassment is mentioned, or it happened to the person. This is our reading of the stories, not a measure of risk. Select below the categories you want to explore.</p>
+          {/* Evanthia's own sentence (email, 11 Dec 2026), plus what "direct" means here. Angelos (13 Dec) read dark as more severe without the legend: that goes into the evaluation, not into a new wording. */}
+          <p className="side-hint">Darker shades show more direct experiences: harassment is mentioned, or it happened to the person. They do not show greater severity or risk. Select below the categories you want to explore.</p>
           <ReportKinds counts={kindCounts} />
           <p className="side-hint">Click a dot on the map to read the experience shared about that location.</p>
           <h3 className="side-sub">Distance from route <HelpButton open={help === "distance"} label="distance from route" onClick={() => setHelp(help === "distance" ? null : "distance")} /></h3>
@@ -392,8 +392,8 @@ function CompareFor({ city }: { city: City }) {
           <span className="legend-row"><i className="sw sw-line" style={{ background: "var(--lit)" }} /> Streets with lighting</span>
           <span className="legend-row"><Swatch colour="var(--unlit)" /> Streets without lighting</span>
           <span className="legend-row"><Swatch colour="" hatch /> Streets with unknown lighting conditions</span>
-          <span className="legend-row"><span className="area-swatch" aria-hidden /> <span>Dashed outline: where lighting is drawn on the map</span></span>
-          <small className="legend-note">Unlit and unknown streets are in the chart below. Point at &ldquo;Lighting&rdquo; there to see them on the map.</small>
+          <span className="legend-row"><span className="area-swatch" aria-hidden /> <span>Dashed outline: area where street lighting is displayed on the map.</span></span>
+          <small className="legend-note">Streets without lighting or with unknown lighting conditions are shown in the route comparison chart. Point at &ldquo;Lighting&rdquo; there to see them on the map.</small>
         </section>
 
         <section className="side-sec">
@@ -406,14 +406,14 @@ function CompareFor({ city }: { city: City }) {
             <input type="checkbox" checked={showBars} onChange={() => setShowBars(!showBars)} />
             <span className="bar-mark" aria-hidden>+</span> <span>Bars, pubs and cafés</span>
           </label>
-          <small className="legend-note">Places where people are likely to gather.</small>
+          <small className="legend-note">These are places where people are likely to gather.</small>
         </section>
 
         <section className="side-sec">
           <h2 className="side-title">Parks and underpasses</h2>
-          <span className="legend-row"><Swatch colour="var(--park)" /> <span>Route sections through parks</span></span>
-          <span className="legend-row"><span className="arch" aria-hidden>∩</span> <span>Route sections through underpasses</span></span>
-          <small className="legend-note">Shown in the chart below. Point at &ldquo;Parks &amp; underpasses&rdquo; there to see them on the map.</small>
+          <span className="legend-row"><Swatch colour="var(--park)" /> <span>Route sections passing through parks</span></span>
+          <span className="legend-row"><span className="arch" aria-hidden>∩</span> <span>Route sections passing through underpasses</span></span>
+          <small className="legend-note">These features are shown in the route comparison chart. Point at &ldquo;Parks &amp; underpasses&rdquo; there to see them on the map.</small>
         </section>
 
         <section className="side-sec">

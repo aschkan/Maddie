@@ -1,13 +1,17 @@
 /**
- * How INTENSE a report is — the shading of the dots, and which kinds the
+ * How DIRECT a report is — the shading of the dots, and which kinds the
  * reader chooses to see. Nothing else.
  *
- * 17 Dec 2026: the words on screen are Evanthia's own (4 Dec, "the shade
- * indicates intensity of the report"): "Darker shades show more intense
- * reports: harassment is mentioned, or it happened to the person. This is our
- * reading of the stories, not a measure of risk." The earlier "more direct
- * experiences, not greater severity" overcorrected, and Angelos (asked what
- * each mark means without the legend) read dark as more severe anyway.
+ * The words on screen are Evanthia's own sentence from her email of 11 Dec
+ * 2026 ("Darker shades indicate more direct experiences, not greater severity
+ * or risk"), with what "direct" means spelled out: "Darker shades show more
+ * direct experiences: harassment is mentioned, or it happened to the person.
+ * They do not show greater severity or risk." A one-day detour (17 Dec) to
+ * "more intense reports" was reverted the same day: it replaced her latest
+ * written wording and moved towards the very reading it was meant to avoid.
+ * Angelos (13 Dec), asked what each mark means without the legend, read dark
+ * as more severe — that is kept as an evaluation question (ask participants
+ * before they see the legend), not answered by rewording.
  *
  * Meeting of 4 Dec 2026 (Evanthia): "more serious" implied the app knows what
  * the reader counts as serious ("a catcall shouldn't be labelled not

@@ -571,6 +571,16 @@ svg .cursor-dot { fill: var(--trip); }
 .factor-table tbody th { font-weight: 500; }
 .factor-table .on { color: var(--selection); font-weight: 700; background: var(--band); }
 .provenance th { font-weight: 600; width: 55%; }
+/* Neighbourhoods side by side (dashboard): scrolls inside its card on a phone, never the page. */
+.compare-table-wrap { overflow-x: auto; }
+.compare-table { min-width: 560px; table-layout: auto; }
+.compare-table th { overflow-wrap: normal; word-break: normal; }
+.compare-table thead th { font-weight: 500; font-size: 12px; color: var(--ink-2); vertical-align: bottom; width: auto; }
+.compare-table tbody th { text-align: left; }
+.compare-table td { width: auto; white-space: nowrap; }
+.compare-table tbody tr { cursor: pointer; }
+.compare-table tbody tr.on-row th, .compare-table tbody tr.on-row td { background: var(--band); }
+.compare-table .muted { color: var(--ink-3); }
 .provenance small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; }
 
 /* ── the Area board ────────────────────────────────────────────────────── */

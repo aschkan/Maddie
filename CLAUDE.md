@@ -76,7 +76,7 @@ short list of things that will bite you while editing.
   `ExploreBoard.tsx` (`/explore`, "Around me") — the woman's two views;
   `DashboardBoard.tsx` (`/dashboard`) — the analysts' view, behind its own
   door. `/compare` and `/area` redirect. **Read § "Two audiences" below.**
-- `src/lib/importance.ts` — how INTENSE a report is: five exclusive
+- `src/lib/importance.ts` — how DIRECT a report is: five exclusive
   classes in a FIXED order + a basic harassment/catcalling keyword check → the
   dot's shade, and `DEFAULT_SHOWN`. `Filters.tsx` holds the show / don't show
   checklists (report shades, the places some people find safe + the "Tell us
@@ -464,7 +464,10 @@ Data dashboard `/dashboard`). The rules that will be undone by accident:
 - **Combine with a toggle rather than add a chart.** "Why it was reported" is
   ONE `StackBars` with a split (none / age group / time of day).
 - **Time is BARS** (`MonthBars`): the months are sparse and a line invents a trend.
-- **Words:** "safety report" (since 4 Dec 2026; it was "reported place"), never
+- **Words:** "reported safety experience(s)" (Evanthia, 11 Dec 2026: "reports"
+  can be confused with police reports — "change reports to experiences in the
+  other charts"); people SHARE an experience. Before that "safety report"
+  (4 Dec) and "reported place". Never
   "marked place" — the participants did not understand "marked". Not
   "incident" either: a Pointer row is not an incident, and most say nothing
   happened. The ⓘ data note says what a row is, in Pointer's own words.
@@ -592,11 +595,14 @@ invents a distinction the map cannot support.
 **`docs/Maddie-Evidence-Dashboard.md` § 2 is the table** and
 `test/palette.test.ts` holds it:
 
-- **A report is a DARK GREY dot, shaded by how INTENSE the report is** (on
-  screen since 17 Dec 2026: "Darker shades show more intense reports:
-  harassment is mentioned, or it happened to the person. This is our reading
-  of the stories, not a measure of risk." — Evanthia's own word "intensity",
-  4 Dec; "more direct" read oddly and Angelos read dark as more severe) — five
+- **A report is a DARK GREY dot, shaded by how DIRECT the experience is** —
+  Evanthia's own sentence (email, 11 Dec 2026), with "direct" spelled out:
+  "Darker shades show more direct experiences: harassment is mentioned, or it
+  happened to the person. They do not show greater severity or risk." Do NOT
+  reword it towards "intense"/"serious": that was tried for one day (17 Dec)
+  and reverted — it replaced her latest written wording and moved towards the
+  very reading (dark = severe) Angelos had without the legend. His reading is
+  an EVALUATION question (ask participants before they see the legend) — five
   classes of a ColorBrewer Greys ramp tinted slightly violet (never the
   basemap's neutral road grey), OPACITY falling with the class; the lightest is
   little more than an outline. **Every dot is the same size** — size + shade

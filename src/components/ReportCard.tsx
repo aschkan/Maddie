@@ -44,7 +44,7 @@ export default function ReportCard({ report }: { report: Report }) {
         <span className="muted no-story">This person did not write a story, only answered the questions above.</span>
       )}
       <span className="muted">
-        {SOURCE_LABEL[report.source]} · reported {report.atUntil ? "between " + DATE.format(new Date(report.at)) + " and " + DATE.format(new Date(report.atUntil)) : DATE.format(new Date(report.at))}
+        {SOURCE_LABEL[report.source]} · shared {report.atUntil ? "between " + DATE.format(new Date(report.at)) + " and " + DATE.format(new Date(report.atUntil)) : DATE.format(new Date(report.at))}
       </span>
     </div>
   );

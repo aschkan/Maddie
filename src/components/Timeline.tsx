@@ -10,7 +10,7 @@
  * Coordinated with the map: hovering or tapping the selected route's tracks
  * moves a cursor here AND on the map; tapping a route on the map moves it
  * here. Kept as it was — "the one that helps me the most … everyone
- * loved it" — with parks now GREEN, report dots shaded by how intense the
+ * loved it" — with parks now GREEN, report dots shaded by how direct the
  * report is, and a crowd track (busy streets as +, bars as small squares).
  *
  * Progress, not metres, so the three line up; the board's footnote says the

@@ -89,7 +89,7 @@ export function Sources({ compact = false }: { compact?: boolean }) {
       <p>
         <b>Reported safety experiences:</b>{" "}
         {count}
-        {backend === "browser" && " — no database on this server, so only this browser's own reports"}
+        {backend === "browser" && " — no database on this server, so only what was shared in this browser"}
         {reportError && <span className="warn"> — {reportError}</span>}
       </p>
       <p>

@@ -25,9 +25,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import BoardHeader, { Sources } from "@/components/BoardHeader";
-import { Heatmap, Histogram, Key, MonthBars, RankBars, StackedShare, Swatch } from "@/components/charts";
+import { Heatmap, Histogram, Key, MonthBars, pct, RankBars, StackedShare, Swatch } from "@/components/charts";
 import { useEvidence } from "@/components/EvidenceProvider";
-import { districtOf, histogram, monthKeys, REPORT_TYPES, reportType } from "@/lib/evidence";
+import { districtOf, histogram, monthKeys, REPORT_TYPES, reportType, whenOf } from "@/lib/evidence";
 import { distanceToPathM } from "@/lib/geo";
 import { AGE_BANDS } from "@/lib/pointer";
 import { exactDay } from "@/lib/reports";
@@ -61,6 +61,28 @@ export default function DashboardBoard() {
     label: d.name,
     value: ev.reports.filter((r) => where.get(r.id) === d.id).length / Math.max(0.1, d.roadKm || 0.1),
   })).sort((a, b) => b.value - a.value);
+
+  /*
+   * Neighbourhoods side by side (Angelos, 13 Dec 2026: "direct comparisons
+   * between neighborhoods, relative percentages alongside absolute counts").
+   * A TABLE, not another chart: every number here is already a bar somewhere
+   * on this page or on Around me; the table puts them in one row per place.
+   */
+  const inCity = ev.reports.filter((r) => where.get(r.id) !== null).length;
+  const sideBySide = city.districts.map((d) => {
+    const mine = ev.reports.filter((r) => where.get(r.id) === d.id);
+    return {
+      id: d.id,
+      name: d.name,
+      count: mine.length,
+      share: pct(mine.length, inCity),
+      perKm: d.roadKm ? mine.length / d.roadKm : null,
+      afterDark: pct(mine.filter((r) => whenOf(r) === "dark").length, mine.length),
+      stories: pct(mine.filter((r) => r.note).length, mine.length),
+      lit: d.lighting.lit,
+      places: d.places,
+    };
+  }).sort((a, b) => b.count - a.count);
 
   /* age × reason */
   const grid = useMemo(() => {
@@ -111,8 +133,8 @@ export default function DashboardBoard() {
       />
 
       <p className="intro">
-        The two other views help one person decide where to go. This page is for understanding the reports
-        themselves: where they cluster, who made them, when, and how complete the map data is. Every chart is a
+        The two other views help one person decide where to go. This page is for understanding the reported safety
+        experiences themselves: where they cluster, who made them, when, and how complete the map data is. Every chart is a
         count — none of them is a rating of a place.
       </p>
 
@@ -126,8 +148,45 @@ export default function DashboardBoard() {
       <div className="area-grid">
         <section className="card">
           <div className="card-head"><h2>Which neighbourhoods have the most reported safety experiences, for their size?</h2></div>
-          <p className="card-sub">Reported safety experiences per km of road. Higher means more places were reported relative to the street network — not more risk. Tap one to focus the page on it.</p>
+          <p className="card-sub">Reported safety experiences per km of road. Higher means more experiences were shared relative to the street network — not more risk. Tap one to focus the page on it.</p>
           <RankBars rows={perKm} highlight={picked} axisLabel="Reported safety experiences per km of road" onPick={(id) => setPicked(id === picked ? null : id)} />
+        </section>
+
+        <section className="card">
+          <div className="card-head"><h2>How do the neighbourhoods compare?</h2></div>
+          <p className="card-sub">
+            Counts with their share of {city.name} in parentheses, then the same experiences as percentages, so a
+            large and a small neighbourhood can be compared. Tap a row to focus the page on it.
+          </p>
+          <div className="compare-table-wrap">
+            <table className="factor-table compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">Neighbourhood</th>
+                  <th scope="col">Reported safety experiences</th>
+                  <th scope="col">Per km of road</th>
+                  <th scope="col">Mostly after dark</th>
+                  <th scope="col">With a story</th>
+                  <th scope="col">Streets lit{figureNote}</th>
+                  <th scope="col">Places to go in{figureNote}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sideBySide.map((row) => (
+                  <tr key={row.id} className={row.id === picked ? "on-row" : undefined} onClick={() => setPicked(row.id === picked ? null : row.id)}>
+                    <th scope="row">{row.name}</th>
+                    <td>{row.count.toLocaleString("en-GB")} <span className="muted">({row.share})</span></td>
+                    <td>{row.perKm === null ? "—" : row.perKm.toFixed(1)}</td>
+                    <td>{row.afterDark}</td>
+                    <td>{row.stories}</td>
+                    <td>{row.lit}%</td>
+                    <td>{row.places}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="note">Percentages of a neighbourhood&apos;s own experiences, except the share of {city.name}. More experiences can mean more people answered the survey there; it is not a rating.</p>
         </section>
 
         <section className="card">
@@ -147,7 +206,7 @@ export default function DashboardBoard() {
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>Who reported, and why? — {scope}</h2></div>
+          <div className="card-head"><h2>Who shared an experience, and why? — {scope}</h2></div>
           <p className="card-sub">Each cell is a count of reported safety experiences, by the respondent&apos;s age band and the reason they gave. {withAge} of {here.length} give an age.</p>
           <Heatmap
             rows={REPORT_TYPES.map((type) => type.short)}
@@ -160,10 +219,10 @@ export default function DashboardBoard() {
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>When were places reported? — {scope}</h2></div>
+          <div className="card-head"><h2>When were experiences shared? — {scope}</h2></div>
           <p className="card-sub">
-            Reports per month: when the survey was filled in, not when anything happened, and not a trend in risk.
-            Hover a bar for the reasons.{here.length > dated.length && <> {here.length - dated.length} reported during a window with no day are not drawn.</>}
+            Experiences per month: when the survey was filled in, not when anything happened, and not a trend in risk.
+            Hover a bar for the reasons.{here.length > dated.length && <> {here.length - dated.length} shared during a window with no day are not drawn.</>}
           </p>
           <MonthBars bins={monthBins} focus={null} yLabel="Reported safety experiences" height={170} />
         </section>
@@ -172,7 +231,7 @@ export default function DashboardBoard() {
           <div className="card-head"><h2>How far are reported safety experiences from the route you picked?</h2></div>
           <p className="card-sub">
             {ev.route ? <>Route: {ev.route.label}.</> : <>No route picked yet — measured to a default walk through {city.name}. <Link href="/">Pick one →</Link></>}
-            {" "}Distance from each safety report in {scope} to the line.
+            {" "}Distance from each reported safety experience in {scope} to the line.
           </p>
           <Histogram
             bins={distanceBins}

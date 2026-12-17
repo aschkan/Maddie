@@ -417,7 +417,7 @@ export function Donut({
   };
   return (
     <div className="donut">
-      <svg width={size} height={size} role="img" aria-label="Share of reports by type">
+      <svg width={size} height={size} role="img" aria-label="Share of reported safety experiences by type">
         {total === 0 && <circle cx={size / 2} cy={size / 2} r={(r + inner) / 2} className="empty-ring" strokeWidth={r - inner} />}
         {parts.map((part, index) => {
           if (part.value === 0) return null;
@@ -780,7 +780,7 @@ export interface StackRow {
  * tooltip.
  */
 export function StackBars({
-  rows, series, focus, onPick, axisLabel, labelWidth = 150, total, selectionLabel = "Selected",
+  rows, series, focus, onPick, axisLabel, labelWidth = 150, total, selectionLabel = "Selected", showContext = false, contextLabel = "All displayed",
 }: {
   rows: StackRow[];
   /** One entry per part; a single entry means "no split". */
@@ -792,6 +792,13 @@ export function StackBars({
   /** What the percentages are of — normally the sum of every row's bar. */
   total: number;
   selectionLabel?: string;
+  /**
+   * Focus + context (Angelos, 13 Dec 2026): while a selection narrows the
+   * data, draw what is displayed overall as a thin grey bar under each bar, on
+   * the SAME scale, so the selection is read against the whole.
+   */
+  showContext?: boolean;
+  contextLabel?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const tip = useTip(ref);
@@ -800,9 +807,8 @@ export function StackBars({
   const rowH = 44;
   const top = 6;
   const sums = rows.map((row) => row.parts.reduce((a, b) => a + b, 0));
-  // Scaled to the SELECTION: the city-wide count is in the tooltip, not a bar
-  // that would shrink a neighbourhood's bars to slivers.
-  const max = niceMax(Math.max(1, ...sums));
+  // One scale for selection and context, or the grey bar would lie about the ratio.
+  const max = niceMax(Math.max(1, ...sums, ...(showContext ? rows.map((row) => row.context) : [])));
   const plotW = Math.max(60, width - labelW - right);
   const x = (value: number) => labelW + (value / max) * plotW;
   const height = top + rows.length * rowH + 40;
@@ -842,13 +848,14 @@ export function StackBars({
                       <i className="sw" style={{ background: s.colour }} /> {s.label}: {row.parts[k]} ({pct(row.parts[k]!, sum)})
                     </span>
                   ))}
-                  <span className="muted">All displayed: {row.context.toLocaleString("en-GB")}</span>
+                  <span className="muted">{contextLabel}: {row.context.toLocaleString("en-GB")}</span>
                 </>
               ))}
               onPointerLeave={tip.hide}
             >
               <rect x={0} y={y - 7} width={width} height={rowH} fill="transparent" />
               <text x={labelW - 10} y={y + 14} className="row-label" textAnchor="end">{row.label}</text>
+              {showContext && <rect x={labelW} y={y + 27} width={Math.max(0, x(row.context) - labelW)} height={6} style={{ fill: "var(--context)" }} />}
               {row.parts.map((value, k) => (value <= 0 ? null : (
                 <rect
                   key={k}
@@ -881,13 +888,16 @@ export function StackBars({
  * tooltip. Clicking a month filters the other views to it.
  */
 export function MonthBars({
-  bins, focus, onPick, height = 120, yLabel,
+  bins, focus, onPick, height = 120, yLabel, contextLabel,
 }: {
-  bins: { id: string; label: string; short: string; value: number; detail?: ReactNode }[];
+  /** `context`: the same month for everything displayed (focus + context). */
+  bins: { id: string; label: string; short: string; value: number; context?: number; detail?: ReactNode }[];
   focus: string | null;
   onPick?: (id: string) => void;
   height?: number;
   yLabel: string;
+  /** Set while a selection narrows the bars: the grey bar behind each one is this. */
+  contextLabel?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const tip = useTip(ref);
@@ -897,7 +907,8 @@ export function MonthBars({
   const bottom = 22;
   const plotH = height - top - bottom;
   const plotW = Math.max(60, width - left - right);
-  const max = niceMax(Math.max(1, ...bins.map((bin) => bin.value)));
+  const withContext = contextLabel !== undefined;
+  const max = niceMax(Math.max(1, ...bins.map((bin) => Math.max(bin.value, withContext ? bin.context ?? 0 : 0))));
   const step = plotW / Math.max(1, bins.length);
   const barW = Math.max(2, Math.min(28, step * 0.72));
   const y = (value: number) => top + plotH - (value / max) * plotH;
@@ -924,12 +935,14 @@ export function MonthBars({
                 <>
                   <b>{bin.label}</b>
                   <span>{bin.value.toLocaleString("en-GB")} {yLabel.toLowerCase()}</span>
+                  {withContext && <span className="muted">{contextLabel}: {(bin.context ?? 0).toLocaleString("en-GB")}</span>}
                   {bin.detail}
                 </>
               ))}
               onPointerLeave={tip.hide}
             >
               <rect x={cx - step / 2} y={top} width={step} height={plotH} fill="transparent" />
+              {withContext && (bin.context ?? 0) > 0 && <rect x={cx - barW / 2} y={y(bin.context!)} width={barW} height={top + plotH - y(bin.context!)} style={{ fill: "var(--context)" }} />}
               <rect x={cx - barW / 2} y={y(bin.value)} width={barW} height={Math.max(bin.value > 0 ? 1.5 : 0, top + plotH - y(bin.value))} style={{ fill: focus === bin.id ? "var(--selection)" : "var(--report)" }} />
               {i % labelEvery === 0 && <text x={cx} y={height - 6} className="tick" textAnchor="middle">{bin.short}</text>}
             </g>
@@ -970,6 +983,20 @@ export interface FactorColumn {
   hiddenNote?: string;
 }
 
+/**
+ * The narrowest a routes-table column may get. Wide enough for its longest
+ * header WORD — group headers do not break inside a word — and no wider, so
+ * nine columns fit beside the map on a 1366 px laptop. Not min-content: the
+ * bars measure their cell and would grow the column they measure.
+ */
+function minColumn(column: FactorColumn, all: FactorColumn[]): number {
+  if (column.kind === "lighting") return 78;
+  // A group header over several columns has their summed width to wrap in.
+  const alone = all.filter((c) => c.group === column.group).length === 1;
+  const longest = Math.max(...`${alone ? column.group : ""} ${column.title}`.split(/\s+/).map((word) => word.length));
+  return Math.max(column.unit ? 58 : 48, Math.round(longest * 6.2 + 12));
+}
+
 export function FactorBars({
   columns, routes, inks, muted, selected, onPick, chip,
 }: {
@@ -994,7 +1021,8 @@ export function FactorBars({
   return (
     <div
       className="fbars"
-      style={{ gridTemplateColumns: `max-content ${columns.map((c) => (c.kind === "lighting" ? "minmax(132px, 1.6fr)" : "minmax(70px, 1fr)")).join(" ")}` }}
+      /* Narrow minimums, wide enough for each header's longest word, so all nine columns fit a 1366 px laptop (17 Dec 2026). */
+      style={{ gridTemplateColumns: `max-content ${columns.map((c) => `minmax(${minColumn(c, columns)}px, ${c.kind === "lighting" ? 1.5 : 1}fr)`).join(" ")}` }}
     >
       <div className="fb-corner" style={{ gridRow: "1 / span 2" }} />
       {groups.map((group, g) => (
