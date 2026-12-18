@@ -170,7 +170,7 @@ test("OSRM's coordinates survive the trip — commas and semicolons intact", () 
     "?overview=full&geometries=geojson&alternatives=3",
   );
   assert.ok(url);
-  assert.ok(url.includes("/route/v1/foot/4.8936,52.3728;4.9003,52.3791"), url);
+  assert.ok(url.includes("/routed-foot/route/v1/driving/4.8936,52.3728;4.9003,52.3791"), url);
   assert.ok(!url.includes("%2C") && !url.includes("%3B"), url);
 });
 

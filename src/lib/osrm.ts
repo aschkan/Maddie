@@ -1,10 +1,11 @@
 /**
  * Routing against an OSRM server.
  *
- * OSRM is the routing engine behind the OpenStreetMap website's own directions,
- * and `router.project-osrm.org` is the project's public demo server. It needs no
- * key. It is also a demo — rate limited, occasionally down, and offered with no
- * uptime promise — so `OSRM_URL` points somewhere else the moment this matters.
+ * OSRM is the routing engine behind the OpenStreetMap website's own directions.
+ * The browser asks THIS server (`/api/osm/osrm`), which asks FOSSGIS's public
+ * routers — one per profile (`osm-forward.ts`, `osrmPath`). NOT the OSRM demo
+ * (`router.project-osrm.org`): it holds only the car graph and answers a walk
+ * with a car route, with no error (found 19 Dec 2026).
  */
 
 import { endpoint, forwarderFailure, unreachableMessage } from "./endpoints.ts";
@@ -34,13 +35,8 @@ export interface Route {
 export const DEFAULT_OSRM = endpoint("osrm");
 
 /**
- * Profiles the public demo server actually answers for.
- *
- * `driving` is the one it is guaranteed to serve; the foot and bike profiles
- * have come and gone on that host over the years. They are offered here because
- * a self-hosted OSRM built with those profiles serves them fine, and this app is
- * meant to be pointed at one — but a 400 from the demo server is not a bug in
- * this code.
+ * The three profiles. Each is a separate router at FOSSGIS (`routed-foot`,
+ * `routed-bike`, `routed-car`), chosen by the forwarder from the profile name.
  */
 export const PROFILES = ["driving", "walking", "cycling"] as const;
 export type Profile = (typeof PROFILES)[number];

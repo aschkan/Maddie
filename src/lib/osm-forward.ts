@@ -301,13 +301,28 @@ export const SERVICES: Record<string, Service> = {
       timeoutMs: 60_000,
     },
   },
+  /*
+   * Routing: FOSSGIS's public OSRM (routing.openstreetmap.de), ONE ROUTER PER
+   * PROFILE — `routed-foot`, `routed-bike`, `routed-car`.
+   *
+   * It was `router.project-osrm.org`, the OSRM demo. That server has only the
+   * CAR graph and ignores the profile in the path: `/route/v1/foot/…` answers
+   * 200 with car routes and car times. While the study PC served foot and bike
+   * (`pcTarget`) nobody saw it; after the PC's services went (Nov 2026) every
+   * walk and every cycle on the live site was a car route — Science Park to
+   * Biltstraat "on foot" in 9 minutes instead of 55. Found 19 Dec 2026.
+   *
+   * Never add the demo back as a second base: a retry that lands there turns a
+   * walk into a drive with no error anywhere. `test/proxy-pool.test.ts`.
+   */
   osrm: {
-    bases: ["https://router.project-osrm.org"],
+    bases: ["https://routing.openstreetmap.de"],
     methods: ["GET"],
     cache: "no-store",
     // A route between two fixed points does not change while you move the hour
     // slider, and dragging a pin back returns to a pair already asked for.
     ttlMs: 600_000,
+    suffix: osrmPath,
   },
   nominatim: {
     bases: ["https://nominatim.openstreetmap.org"],
@@ -459,6 +474,21 @@ function safeSegment(part: string): string {
  * Every path segment is checked: `..` climbing out of the service's base would
  * turn this into a forwarder for the rest of the host.
  */
+/** FOSSGIS's router for each OSRM profile name the client sends. */
+export const OSRM_ROUTERS: Record<string, string> = { foot: "routed-foot", bike: "routed-bike", driving: "routed-car" };
+
+/**
+ * `route/v1/<profile>/<coords>` onto FOSSGIS: the profile picks the ROUTER
+ * (`routed-foot/route/v1/driving/<coords>` — FOSSGIS's own form; the profile
+ * segment inside a router is not read). An unknown profile is a 404 there
+ * (`routed-unknown`), never quietly a car route.
+ */
+export function osrmPath(parts: string[]): string {
+  const [kind, version, profile, ...rest] = parts;
+  const router = OSRM_ROUTERS[profile ?? ""] ?? "routed-unknown";
+  return [router, kind ?? "", version ?? "", "driving", ...rest].map(safeSegment).join("/");
+}
+
 export function upstreamUrl(service: Service, parts: string[], search: string, attempt = 0): string | null {
   for (const part of parts) {
     if (part === "." || part === ".." || part.includes("\\") || part.includes("//")) return null;

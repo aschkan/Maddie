@@ -107,8 +107,20 @@ test("the path is appended to the service's own base, and nothing else", () => {
   const osrm = SERVICES.osrm;
   assert.ok(osrm);
   const url = upstreamUrl(osrm, ["route", "v1", "foot", "4.89,52.37;4.90,52.38"], "?overview=full");
-  assert.ok(url?.startsWith("https://router.project-osrm.org/route/v1/foot/"), url ?? "");
-  assert.ok(url?.endsWith("?overview=full"));
+  assert.equal(url, "https://routing.openstreetmap.de/routed-foot/route/v1/driving/4.89,52.37;4.90,52.38?overview=full");
+});
+
+test("each OSRM profile goes to its OWN router, and the car-only demo is never used", () => {
+  // The demo (router.project-osrm.org) ignores the profile and answers every
+  // walk with a car route. Found live on 19 Dec 2026: a 55-minute walk shown as 9.
+  const osrm = SERVICES.osrm;
+  assert.ok(osrm);
+  assert.ok(osrm.bases.every((base) => !base.includes("project-osrm")));
+  const coords = "5.17,52.08;5.13,52.09";
+  assert.match(upstreamUrl(osrm, ["route", "v1", "foot", coords], "") ?? "", /\/routed-foot\/route\/v1\/driving\//);
+  assert.match(upstreamUrl(osrm, ["route", "v1", "bike", coords], "") ?? "", /\/routed-bike\/route\/v1\/driving\//);
+  assert.match(upstreamUrl(osrm, ["route", "v1", "driving", coords], "") ?? "", /\/routed-car\/route\/v1\/driving\//);
+  assert.match(upstreamUrl(osrm, ["route", "v1", "hover", coords], "") ?? "", /\/routed-unknown\//);
 });
 
 test("a path that tries to climb out of the base is refused", () => {
