@@ -326,3 +326,9 @@ Both email threads were re-read in full, oldest to newest, and every request was
 **Polish found on the way:** the routes table cut off its last column ("Parks & underpasses") at 1366 and 1440 px. Column minimums are now each header's longest word (`minColumn` in `charts.tsx`); all nine fit at 1366, 1440 and 1920 with no header overflowing.
 
 **Still not done, by decision (unchanged from § 11):** NS-style crowd icons (no crowd-level data; an area is not an icon, 4 Dec), another heart symbol (evaluation question), several segments selected at once (one route at a time, 4 Dec), Citymapper-style route labels (random order, none labelled better).
+
+## 13. Feedback of 18 Dec 2026 — Evanthia (email)
+
+1. **More white space between the header sentence and the buttons** ("you can do also by making the text smaller"). Both: on Plan a route the sentence is 12 px (was 13) and the gap above the buttons is 9 px (was 2).
+2. **"It would be nice if map can be resizable."** Two handles, both OUTSIDE the map so a drag can never pan it (the map stays passive, 4 Dec): the gap between the map and *The routes in numbers* (width, 28–78 % of the row) and the edge under that row (height; a taller map lets the right-hand side scroll, nothing is hidden). Arrow keys move a focused handle (Shift = bigger steps), Home or a double click resets, and a "Reset map size" button appears on the map while the size differs from the default. Kept in this browser (`localStorage`), desktop only — on a phone the map is already full width. `src/components/MapSize.tsx`; Leaflet is told about every size change by the existing `Resizer`.
+3. **Usage scenarios on real data**, after QueerTravel § 6.4 (Oral, Telea & Dimara). Not code: written up from real routes and real Pointer experiences in the thesis material, with screenshots of this version.

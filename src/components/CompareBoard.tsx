@@ -35,7 +35,7 @@
  */
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bike, CalendarDays, Car, ChevronDown, Clock, ExternalLink, Footprints, Info, MapPin, X } from "lucide-react";
 
 import { SOURCE_LABEL, type Report } from "@/lib/reports";
@@ -46,6 +46,7 @@ import { DataNote, PlaceChecklist, ReportIcons, ReportKinds } from "@/components
 import PlaceField from "@/components/PlaceField";
 import ReportCard from "@/components/ReportCard";
 import RouteChip from "@/components/RouteChip";
+import { MapHandle, useMapSize } from "@/components/MapSize";
 import Story from "@/components/Story";
 import Timeline from "@/components/Timeline";
 import { PLACE_KINDS, useLiveLayers, useRecording } from "@/components/useMapData";
@@ -115,6 +116,10 @@ function CompareFor({ city }: { city: City }) {
   const [sliding, setSliding] = useState(false);
   /** Which ⓘ in the side panel is open. */
   const [help, setHelp] = useState<"distance" | "time" | null>(null);
+  // Evanthia, 18 Dec 2026: the map can be resized (width and height, desktop).
+  const mapSize = useMapSize();
+  const topRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLElement>(null);
 
   /** "Set on map", then ONE tap: that end moves, and the map goes passive again. */
   function place(letter: "A" | "B", point: LatLng) {
@@ -473,9 +478,17 @@ function CompareFor({ city }: { city: City }) {
           </div>
         </section>
 
-        <div className="compare-grid">
+        <div
+          className="compare-grid"
+          style={{
+            "--map-w": `${(mapSize.size.width * 100).toFixed(2)}%`,
+            ...(mapSize.size.height !== null ? { "--map-h": `${mapSize.size.height}px` } : {}),
+          } as React.CSSProperties}
+          data-sized={mapSize.size.height !== null ? "" : undefined}
+        >
+          <div className="compare-top" ref={topRef}>
           {/* ── map ───────────────────────────────────────────────────── */}
-          <section className="card map-card compare-map">
+          <section className="card map-card compare-map" ref={mapRef}>
             <div className="map-wrap">
               <CompareMap
                 tone={ev.tone}
@@ -514,8 +527,13 @@ function CompareFor({ city }: { city: City }) {
               {routing && <p className="map-banner">Asking for routes…</p>}
               {routeError && <p className="map-banner warn">{routeError}</p>}
               {recordingError && <p className="map-banner warn">{recordingError}</p>}
+              {mapSize.changed && (
+                <button type="button" className="map-reset" onClick={mapSize.reset}>Reset map size</button>
+              )}
             </div>
           </section>
+
+          <MapHandle axis="x" size={mapSize.size} onChange={mapSize.update} onReset={mapSize.reset} rowRef={topRef} mapRef={mapRef} />
 
           {/* ── the routes in numbers — the control ─────────────────────── */}
           <section className="card factors">
@@ -545,7 +563,11 @@ function CompareFor({ city }: { city: City }) {
               </a>
             )}
           </section>
+          </div>
 
+          <MapHandle axis="y" size={mapSize.size} onChange={mapSize.update} onReset={mapSize.reset} rowRef={topRef} mapRef={mapRef} />
+
+          <div className="compare-below">
           {/* ── timeline ──────────────────────────────────────────────── */}
           <section className="card timeline-card">
             <div className="card-head">
@@ -617,6 +639,7 @@ function CompareFor({ city }: { city: City }) {
               </>
             )}
           </section>
+          </div>
         </div>
       </div>
     </main>
