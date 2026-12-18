@@ -424,8 +424,8 @@ function CompareFor({ city }: { city: City }) {
         <section className="side-sec">
           <h2 className="side-title">Routes</h2>
           <span className="legend-row">{routes.map((_, i) => <RouteChip key={i} index={i} on={chosen === null || i === chosen} />)}</span>
-          <small className="legend-note">Three alternative routes from your starting point to your destination, presented in random order. You decide which route best suits your preferences.</small>
-          <span className="legend-row"><span className="sel-swatch" aria-hidden /> Selected route. Click its row again to display all three routes.</span>
+          <small className="legend-note">{routes.length === 2 ? "Two" : "Three"} alternative routes from your starting point to your destination, presented in random order. You decide which route best suits your preferences.</small>
+          <span className="legend-row"><span className="sel-swatch" aria-hidden /> Selected route. Click its row again to display {routes.length === 2 ? "both routes" : "all three routes"}.</span>
           <span className="legend-row"><span className="cursor-swatch" aria-hidden /> Point along the selected route.</span>
           <h3 className="side-sub">Travel time <HelpButton open={help === "time"} label="travel time" onClick={() => setHelp(help === "time" ? null : "time")} /></h3>
           {help === "time" && (
@@ -539,7 +539,7 @@ function CompareFor({ city }: { city: City }) {
           <section className="card factors">
             <div className="card-head">
               <h2>The routes in numbers</h2>
-              <span className="card-hint">Click a route to focus on it; click again for all three.</span>
+              <span className="card-hint">Click a route to focus on it; click again for {routes.length === 2 ? "both" : "all three"}.</span>
             </div>
             {routes.length === 0 ? (
               <p className="empty">{routing ? "Asking for routes…" : "No routes yet — pick a start and a destination above."}</p>
