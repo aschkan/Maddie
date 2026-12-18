@@ -192,6 +192,7 @@ h1, h2, h3 { margin: 0; }
 /* The analysts' door: same bar, set apart and labelled by audience. */
 .board-nav a.analyst { margin-left: 10px; border-style: dashed; color: var(--ink-2); }
 .board-nav a.analyst small { margin-left: 5px; font-size: 11px; color: var(--ink-3); }
+.board-nav a.analyst.on { color: var(--card); border-style: solid; }
 .board-nav a.analyst.on small { color: inherit; opacity: .8; }
 .board-nav a:hover { text-decoration: none; border-color: var(--ink-3); }
 .board-nav .theme { width: var(--tap); padding: 0; }
